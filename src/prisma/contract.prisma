@@ -242,7 +242,6 @@ model Organization {
   slug            String             @unique
   timezone        String             @default("UTC")
   status          OrganizationStatus @default(ACTIVE)
-  trialConsumedAt DateTime?
   createdAt       temporal.CreatedAt
   updatedAt       temporal.UpdatedAt
 }
@@ -287,6 +286,40 @@ model User {
   name      String
   createdAt temporal.CreatedAt
   updatedAt temporal.UpdatedAt
+
+  identities UserIdentity[]
+}
+
+// Stable authenticated-provider identity (e.g. Google `sub`). Email is
+// mutable and is never used as the identity key — providerAccountId is.
+model UserIdentity {
+  id                Uuid               @id @onCreate(uuid(7))
+  userId            Uuid
+  provider          String
+  providerAccountId String
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+// Immutable one-time-trial consumption records. Each row claims exactly
+// one scope — organization, TRUXERA user, or authenticated provider
+// identity — so the same person cannot obtain a second trial by
+// creating another organization or re-authenticating under a changed
+// email. Rows are never updated or deleted.
+model TrialClaim {
+  id                Uuid               @id @onCreate(uuid(7))
+  organizationId    Uuid?              @unique
+  userId            Uuid?              @unique
+  provider          String?
+  providerAccountId String?
+  createdAt         temporal.CreatedAt
+
+  @@unique([provider, providerAccountId])
 }
 
 model Membership {

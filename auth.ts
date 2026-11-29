@@ -19,11 +19,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         typeof user.email === "string"
       );
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
       if (user?.email) {
         const persistentUser = await persistAuthenticatedUser(
           user.email,
           user.name ?? user.email,
+          account,
         );
         token.sub = persistentUser.id;
         token.email = persistentUser.email;

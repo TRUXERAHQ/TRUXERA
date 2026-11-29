@@ -1,0 +1,442 @@
+[
+  {
+    "id": "dropColumn.Organization.trialConsumedAt",
+    "label": "Drop column \"trialConsumedAt\" from \"Organization\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "trialConsumedAt",
+        "table": "Organization"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"trialConsumedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Organization",
+          "trialConsumedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"trialConsumedAt\" on \"Organization\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"trialConsumedAt\"",
+        "sql": "ALTER TABLE \"public\".\"Organization\" DROP COLUMN \"trialConsumedAt\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"trialConsumedAt\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Organization",
+          "trialConsumedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"trialConsumedAt\" on \"Organization\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.TrialClaim",
+    "label": "Create table \"TrialClaim\"",
+    "summary": "Creates table \"TrialClaim\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "TrialClaim"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"TrialClaim\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"TrialClaim\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"TrialClaim\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"TrialClaim\"",
+        "sql": "CREATE TABLE \"public\".\"TrialClaim\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"organizationId\" uuid,\n  \"provider\" text,\n  \"providerAccountId\" text,\n  \"userId\" uuid,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"TrialClaim\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"TrialClaim\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"TrialClaim\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.UserIdentity",
+    "label": "Create table \"UserIdentity\"",
+    "summary": "Creates table \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"UserIdentity\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"UserIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"UserIdentity\"",
+        "sql": "CREATE TABLE \"public\".\"UserIdentity\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"provider\" text NOT NULL,\n  \"providerAccountId\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"userId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"UserIdentity\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"UserIdentity\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.TrialClaim.TrialClaim_organizationId_key",
+    "label": "Add unique constraint on \"TrialClaim\" (organizationId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "TrialClaim_organizationId_key",
+        "table": "TrialClaim"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TrialClaim_organizationId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TrialClaim_organizationId_key",
+          "public",
+          "\"public\".\"TrialClaim\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"TrialClaim_organizationId_key\" on \"TrialClaim\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"TrialClaim_organizationId_key\"",
+        "sql": "ALTER TABLE \"public\".\"TrialClaim\" ADD CONSTRAINT \"TrialClaim_organizationId_key\" UNIQUE (\"organizationId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"TrialClaim_organizationId_key\" exists on (organizationId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "TrialClaim_organizationId_key",
+          "public",
+          "\"public\".\"TrialClaim\"",
+          "u",
+          "[\"organizationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.TrialClaim.TrialClaim_userId_key",
+    "label": "Add unique constraint on \"TrialClaim\" (userId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "TrialClaim_userId_key",
+        "table": "TrialClaim"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TrialClaim_userId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TrialClaim_userId_key",
+          "public",
+          "\"public\".\"TrialClaim\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"TrialClaim_userId_key\" on \"TrialClaim\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"TrialClaim_userId_key\"",
+        "sql": "ALTER TABLE \"public\".\"TrialClaim\" ADD CONSTRAINT \"TrialClaim_userId_key\" UNIQUE (\"userId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"TrialClaim_userId_key\" exists on (userId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "TrialClaim_userId_key",
+          "public",
+          "\"public\".\"TrialClaim\"",
+          "u",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.TrialClaim.TrialClaim_provider_providerAccountId_key",
+    "label": "Add unique constraint on \"TrialClaim\" (provider, providerAccountId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "TrialClaim_provider_providerAccountId_key",
+        "table": "TrialClaim"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"TrialClaim_provider_providerAccountId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "TrialClaim_provider_providerAccountId_key",
+          "public",
+          "\"public\".\"TrialClaim\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"TrialClaim_provider_providerAccountId_key\" on \"TrialClaim\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"TrialClaim_provider_providerAccountId_key\"",
+        "sql": "ALTER TABLE \"public\".\"TrialClaim\" ADD CONSTRAINT \"TrialClaim_provider_providerAccountId_key\" UNIQUE (\"provider\", \"providerAccountId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"TrialClaim_provider_providerAccountId_key\" exists on (provider, providerAccountId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "TrialClaim_provider_providerAccountId_key",
+          "public",
+          "\"public\".\"TrialClaim\"",
+          "u",
+          "[\"provider\",\"providerAccountId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.UserIdentity.UserIdentity_provider_providerAccountId_key",
+    "label": "Add unique constraint on \"UserIdentity\" (provider, providerAccountId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "UserIdentity_provider_providerAccountId_key",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"UserIdentity_provider_providerAccountId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_provider_providerAccountId_key",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"UserIdentity_provider_providerAccountId_key\" on \"UserIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"UserIdentity_provider_providerAccountId_key\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\" ADD CONSTRAINT \"UserIdentity_provider_providerAccountId_key\" UNIQUE (\"provider\", \"providerAccountId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"UserIdentity_provider_providerAccountId_key\" exists on (provider, providerAccountId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "UserIdentity_provider_providerAccountId_key",
+          "public",
+          "\"public\".\"UserIdentity\"",
+          "u",
+          "[\"provider\",\"providerAccountId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.UserIdentity.UserIdentity_userId_idx_a489d58a",
+    "label": "Create index \"UserIdentity_userId_idx_a489d58a\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "UserIdentity_userId_idx_a489d58a",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"UserIdentity_userId_idx_a489d58a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_userId_idx_a489d58a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"UserIdentity_userId_idx_a489d58a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"UserIdentity_userId_idx_a489d58a\"",
+        "sql": "CREATE INDEX \"UserIdentity_userId_idx_a489d58a\" ON \"public\".\"UserIdentity\" (\"userId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"UserIdentity_userId_idx_a489d58a\" exists on \"UserIdentity\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"UserIdentity_userId_idx_a489d58a\"",
+          "i",
+          "I",
+          "\"public\".\"UserIdentity\"",
+          "btree",
+          "[\"userId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.UserIdentity.UserIdentity_userId_fkey",
+    "label": "Add foreign key \"UserIdentity_userId_fkey\" on \"UserIdentity\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "UserIdentity_userId_fkey",
+        "table": "UserIdentity"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"UserIdentity_userId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "UserIdentity_userId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"UserIdentity_userId_fkey\" on \"UserIdentity\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"UserIdentity_userId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"UserIdentity\"\nADD CONSTRAINT \"UserIdentity_userId_fkey\"\nFOREIGN KEY (\"userId\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"UserIdentity_userId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "UserIdentity_userId_fkey",
+          "public",
+          "\"public\".\"UserIdentity\"",
+          "f",
+          "[\"userId\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  }
+]

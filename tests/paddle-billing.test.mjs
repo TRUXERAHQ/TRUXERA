@@ -351,7 +351,7 @@ test("paddle management urls are null when portal session creation fails", async
   );
 });
 
-// ── One-time free trial (Organization.trialConsumedAt) ──────────────
+// ── One-time free trial (TrialClaim) ──────────────
 
 test("trial-eligible monthly checkout resolves the trial-enabled price", () => {
   assert.equal(
@@ -436,7 +436,7 @@ test("checkout claims the trial atomically before creating checkout", () => {
     new URL("../app/dashboard/settings/billing-actions.ts", import.meta.url),
     "utf8",
   );
-  const claimAt = actions.indexOf("claimOrganizationTrial(organizationId)");
+  const claimAt = actions.indexOf("claimTrialForCheckout({");
   const checkoutAt = actions.indexOf("createPaddleCheckout({");
   assert.ok(claimAt > -1, "trial claim missing from checkout action");
   assert.ok(
@@ -444,22 +444,37 @@ test("checkout claims the trial atomically before creating checkout", () => {
     "trial claim must run before Paddle checkout creation",
   );
   assert.equal(actions.includes('subscription.status !== "CANCELED"'), true);
+  // Trial claim is server-resolved — the client cannot pass a flag.
+  assert.equal(actions.includes("trialEligible"), true);
 });
 
-test("trial marker is claimed by conditional update and never cleared", () => {
+test("trial claims span organization, user, and provider identity", () => {
   const trial = readFileSync(
     new URL("../src/billing/trial.ts", import.meta.url),
     "utf8",
   );
-  // Atomic claim: conditional update on trialConsumedAt IS NULL.
-  assert.equal(trial.includes("trialConsumedAt: null"), true);
-  assert.equal(trial.includes("trialConsumedAt: new Date()"), true);
-  // The marker is never reset — "trialConsumedAt: null" may only
-  // appear inside where() filters (the IS NULL claim condition),
-  // never as a value written by update().
-  const nullMentions = trial.match(/trialConsumedAt:\s*null/g) ?? [];
-  assert.equal(nullMentions.length, 2);
-  assert.equal(/\.update\([^)]*trialConsumedAt:\s*null/.test(trial), false);
+  // Immutable claim rows for every scope inside one transaction.
+  assert.equal(trial.includes("db.transaction"), true);
+  assert.equal(trial.includes("TrialClaim.create({"), true);
+  assert.equal(trial.includes("organizationId: input.organizationId"), true);
+  assert.equal(trial.includes("userId: input.userId"), true);
+  assert.equal(trial.includes("providerAccountId: identity.providerAccountId"), true);
+  // Unique-violation race handling — a lost race means no trial.
+  assert.equal(trial.includes("isUniqueViolation"), true);
+  // Claims are never reset — no update/delete path exists.
+  assert.equal(trial.includes(".update("), false);
+  assert.equal(trial.includes(".delete("), false);
+});
+
+test("stable provider identity is persisted at sign-in, not by email", () => {
+  const authData = readFileSync(
+    new URL("../src/prisma/auth-data.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(authData.includes("UserIdentity"), true);
+  assert.equal(authData.includes("providerAccountId"), true);
+  const auth = readFileSync(new URL("../auth.ts", import.meta.url), "utf8");
+  assert.equal(auth.includes("account"), true);
 });
 
 test("paddle webhook sync consumes the trial for unmarked orgs", () => {
@@ -476,6 +491,6 @@ test("billing overview exposes durable trial eligibility", () => {
     new URL("../src/prisma/billing-data.ts", import.meta.url),
     "utf8",
   );
-  assert.equal(data.includes("trialConsumedAt"), true);
+  assert.equal(data.includes("hasConsumedTrial"), true);
   assert.equal(data.includes("trialEligible"), true);
 });

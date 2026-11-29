@@ -18,7 +18,7 @@ import {
 } from "@/src/billing/stripe/checkout";
 import { createPaddleCheckout } from "@/src/billing/paddle/checkout";
 import { getPaddleClient } from "@/src/billing/paddle/client";
-import { claimOrganizationTrial } from "@/src/billing/trial";
+import { claimTrialForCheckout } from "@/src/billing/trial";
 
 export type CheckoutActionState = {
   error?: string;
@@ -128,14 +128,17 @@ export async function startBillingCheckoutAction(
     if (!paddle) {
       return { error: "Billing is not configured for this workspace." };
     }
-    // One-time trial rule: only a monthly checkout for an organization
-    // that has never consumed its trial may use the trial-enabled
-    // price. The claim is an atomic conditional update — a lost race
+    // One-time trial rule: only a monthly checkout for scopes that have
+    // never consumed a trial (organization, user, linked provider
+    // identities) may use the trial-enabled price. The claim writes
+    // immutable TrialClaim rows under unique constraints — a lost race
     // simply resolves the no-trial price rather than erroring.
     const trialEligible =
       parsed.interval === "MONTHLY" &&
-      organization.trialConsumedAt == null &&
-      (await claimOrganizationTrial(organizationId));
+      (await claimTrialForCheckout({
+        organizationId,
+        userId: session.user.id,
+      }));
     result = await createPaddleCheckout({
       paddle,
       ...checkoutInput,

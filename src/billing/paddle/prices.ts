@@ -13,7 +13,7 @@ import { CHECKOUT_PLANS } from "../checkout-request.ts";
  *
  * Trial rule: the 7-day card-required trial is a Paddle price-level
  * attribute on the monthly trial prices. An organization may consume it
- * exactly once ever (Organization.trialConsumedAt is authoritative).
+ * exactly once ever (the TrialClaim records are authoritative).
  * Trial-eligible monthly checkout resolves the trial-enabled price;
  * every other checkout resolves a dedicated no-trial price so Paddle
  * can never grant a second trial.
@@ -67,7 +67,7 @@ function priceIdFromEnv(envName: string | undefined, env: PriceEnv) {
 /**
  * Resolves the Paddle Price ID for a checkout. `trialEligible` must be
  * true only when the organization has never consumed its one-time
- * trial (trialConsumedAt == null) — and only monthly checkouts can
+ * trial (no TrialClaim exists) — and only monthly checkouts can
  * carry the trial, so annual always resolves the no-trial price.
  */
 export function resolvePaddleCheckoutPriceId(

@@ -45,7 +45,7 @@ export async function createPaddleCheckout(input: {
   checkoutPageUrl: string;
   /**
    * True only when the organization won the one-time trial claim for
-   * this checkout (Organization.trialConsumedAt was null). Resolves
+   * this checkout (the organization never consumed a trial). Resolves
    * the trial-enabled monthly price; false resolves the dedicated
    * no-trial price so Paddle can never grant a second trial.
    */
