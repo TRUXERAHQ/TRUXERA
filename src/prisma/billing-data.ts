@@ -81,8 +81,10 @@ export async function getBillingOverviewForUser(
         : false);
 
   // Paddle-hosted management URLs let customers update their payment
-  // method or cancel without TRUXERA ever touching card data. Fetched
-  // live because Paddle excludes management_urls from webhook payloads.
+  // method or cancel without TRUXERA ever touching card data. An
+  // authenticated customer portal session is created live on each page
+  // load because portal links carry a temporary token that must not
+  // be cached or persisted.
   let managementUrls: PaddleSubscriptionManagementUrls | null = null;
   if (
     providerConnected &&
@@ -93,6 +95,7 @@ export async function getBillingOverviewForUser(
     if (paddle) {
       managementUrls = await getPaddleSubscriptionManagement(
         paddle,
+        subscription.providerCustomerId,
         subscription.providerSubscriptionId,
       );
     }

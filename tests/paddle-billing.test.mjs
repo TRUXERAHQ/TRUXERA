@@ -9,6 +9,7 @@ import {
 import { mapPaddleSubscriptionStatus } from "../src/billing/paddle/sync.ts";
 import { verifyPaddleSignature } from "../src/billing/paddle/webhook.ts";
 import { parseCheckoutRequest } from "../src/billing/checkout-request.ts";
+import { getPaddleSubscriptionManagement } from "../src/billing/paddle/subscription.ts";
 
 const PADDLE_ENV = {
   PADDLE_API_KEY: "pdl_sdbx_apikey_01testkey",
@@ -243,4 +244,103 @@ test("paddle trial dates are null when payload lacks timing fields", async () =>
   });
   assert.equal(dates.trialStartAt, null);
   assert.equal(dates.trialEndAt, null);
+});
+
+function fakePaddlePortalSession(subscriptions) {
+  return {
+    customerPortalSessions: {
+      create: async (customerId, subscriptionIds) => {
+        assert.equal(customerId, "ctm_01test");
+        assert.deepEqual(subscriptionIds, ["sub_01target"]);
+        return {
+          urls: {
+            general: { overview: "https://portal.example/overview" },
+            subscriptions,
+          },
+        };
+      },
+    },
+  };
+}
+
+test("paddle management urls come from an authenticated portal session", async () => {
+  const paddle = fakePaddlePortalSession([
+    {
+      id: "sub_01other",
+      cancelSubscription: "https://portal.example/cancel-other",
+      updateSubscriptionPaymentMethod: "https://portal.example/pay-other",
+      viewSubscription: "https://portal.example/view-other",
+    },
+    {
+      id: "sub_01target",
+      cancelSubscription: "https://portal.example/cancel?token=t1",
+      updateSubscriptionPaymentMethod: "https://portal.example/pay?token=t1",
+      viewSubscription: "https://portal.example/view?token=t1",
+    },
+  ]);
+  const urls = await getPaddleSubscriptionManagement(
+    paddle,
+    "ctm_01test",
+    "sub_01target",
+  );
+  assert.deepEqual(urls, {
+    updatePaymentMethod: "https://portal.example/pay?token=t1",
+    cancel: "https://portal.example/cancel?token=t1",
+    viewSubscription: "https://portal.example/view?token=t1",
+  });
+});
+
+test("paddle management urls fall back to the only portal session entry", async () => {
+  const paddle = fakePaddlePortalSession([
+    {
+      id: "sub_01renamed",
+      cancelSubscription: "https://portal.example/cancel",
+      updateSubscriptionPaymentMethod: "https://portal.example/pay",
+      viewSubscription: "https://portal.example/view",
+    },
+  ]);
+  const urls = await getPaddleSubscriptionManagement(
+    paddle,
+    "ctm_01test",
+    "sub_01target",
+  );
+  assert.equal(urls.cancel, "https://portal.example/cancel");
+});
+
+test("paddle management urls are null without a customer id", async () => {
+  const paddle = fakePaddlePortalSession([]);
+  assert.equal(
+    await getPaddleSubscriptionManagement(paddle, null, "sub_01target"),
+    null,
+  );
+});
+
+test("paddle management urls are null when the portal session has no subscriptions", async () => {
+  const paddle = fakePaddlePortalSession([]);
+  assert.equal(
+    await getPaddleSubscriptionManagement(
+      paddle,
+      "ctm_01test",
+      "sub_01target",
+    ),
+    null,
+  );
+});
+
+test("paddle management urls are null when portal session creation fails", async () => {
+  const paddle = {
+    customerPortalSessions: {
+      create: async () => {
+        throw new Error("forbidden");
+      },
+    },
+  };
+  assert.equal(
+    await getPaddleSubscriptionManagement(
+      paddle,
+      "ctm_01test",
+      "sub_01target",
+    ),
+    null,
+  );
 });
