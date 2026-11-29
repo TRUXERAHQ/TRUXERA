@@ -55,7 +55,7 @@ function ProgressSteps({ current }: { current: WizardStep }) {
   const currentIndex = current === "setup" ? 0 : 1;
 
   return (
-    <ol className="flex items-center gap-2 sm:gap-3" aria-label="Onboarding progress">
+    <ol className="mb-8 flex items-center gap-2 sm:gap-3" aria-label="Onboarding progress">
       {steps.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;
@@ -118,7 +118,7 @@ function PlanCard({
     interval === "MONTHLY"
       ? plan.prices?.monthlyCents ?? null
       : plan.prices?.annualCents ?? null;
-  const suffix = interval === "MONTHLY" ? "/month" : "/year";
+  const suffix = interval === "MONTHLY" ? "/ month" : "/ year";
   const bullets = [
     formatAllowance(plan.limits.vehicles, "vehicles"),
     plan.limits.integrations === "unlimited"
@@ -132,10 +132,10 @@ function PlanCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`relative flex w-full flex-col rounded-xl border p-5 text-left transition-all ${
+      className={`relative flex w-full flex-col rounded-xl border p-5 text-left transition-colors ${
         selected
-          ? "border-indigo-500 bg-indigo-50/50 shadow-md ring-2 ring-indigo-500/30"
-          : "border-slate-200 bg-white shadow-sm hover:border-slate-300"
+          ? "border-indigo-500 bg-indigo-50/60"
+          : "border-slate-200 bg-white hover:border-indigo-200"
       }`}
     >
       {isRecommended && (
@@ -281,7 +281,6 @@ export default function OnboardingWizard() {
 
         {/* Right — white onboarding panel */}
         <section className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-10">
-          <div className="mt-8">
           <ProgressSteps current={step} />
 
           {step === "setup" ? (
@@ -405,7 +404,7 @@ export default function OnboardingWizard() {
               </div>
 
               {isTrialCheckout ? (
-                <div className="mt-8 rounded-xl border border-indigo-100 bg-indigo-50/50 p-5">
+                <div className="mt-8">
                   <p className="text-sm font-semibold text-slate-900">
                     7-day free trial · Card required · $0 charged today
                   </p>
@@ -426,7 +425,7 @@ export default function OnboardingWizard() {
                   </p>
                 </div>
               ) : (
-                <div className="mt-8 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                <div className="mt-8">
                   <p className="text-sm font-semibold text-slate-900">
                     {selectedPlan.label} — {formatPlanPrice(priceCents)}
                     /year billed annually
@@ -456,7 +455,6 @@ export default function OnboardingWizard() {
             </div>
           )
         )}
-          </div>
         </section>
       </div>
     </main>
