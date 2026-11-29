@@ -328,8 +328,11 @@ export default function BillingPlansView({
   const [interval, setInterval] = useState<BillingInterval>("MONTHLY");
   const checkoutEnabled =
     billing.providerConnected && canAdminister && accountActive;
-  // The card-required 7-day trial is configured on Paddle monthly prices.
-  const trialOffered = billing.billingProvider === "paddle";
+  // The 7-day card-required trial is a Paddle price-level feature on the
+  // monthly prices only — never claim it for annual, other providers,
+  // or organizations that already consumed their one-time trial.
+  const trialOffered =
+    billing.billingProvider === "paddle" && billing.trialEligible;
 
   const priceSummary = billing.prices.custom
     ? !billing.configured
@@ -523,8 +526,9 @@ export default function BillingPlansView({
 
       {!billing.configured && accountActive && (
         <Notice tone="info">
-          No active subscription yet. Choose a plan below to start your
-          7-day free trial — card required, no charge today.
+          {billing.trialEligible
+            ? "No active subscription yet. Choose a plan below to start your 7-day free trial — card required, no charge today."
+            : "No active subscription yet. Choose a plan below to subscribe — billing starts immediately."}
         </Notice>
       )}
 

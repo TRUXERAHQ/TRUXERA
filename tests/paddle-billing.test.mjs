@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
 import { resolveBillingProvider } from "../src/billing/provider.ts";
+import { readFileSync } from "node:fs";
 import {
+  resolvePaddleCheckoutPriceId,
   resolvePaddlePriceId,
   resolvePlanIntervalFromPaddlePriceId,
 } from "../src/billing/paddle/prices.ts";
@@ -17,6 +19,10 @@ const PADDLE_ENV = {
   PADDLE_PRICE_STARTER_ANNUAL: "pri_01starterannual",
   PADDLE_PRICE_PROFESSIONAL_MONTHLY: "pri_01promonthly",
   PADDLE_PRICE_PROFESSIONAL_ANNUAL: "pri_01proannual",
+  PADDLE_PRICE_STARTER_MONTHLY_NO_TRIAL: "pri_01startermonthlynotrial",
+  PADDLE_PRICE_STARTER_ANNUAL_NO_TRIAL: "pri_01starterannualnotrial",
+  PADDLE_PRICE_PROFESSIONAL_MONTHLY_NO_TRIAL: "pri_01promonthlynotrial",
+  PADDLE_PRICE_PROFESSIONAL_ANNUAL_NO_TRIAL: "pri_01proannualnotrial",
 };
 
 test("paddle provider resolves only with a sandbox API key", () => {
@@ -343,4 +349,133 @@ test("paddle management urls are null when portal session creation fails", async
     ),
     null,
   );
+});
+
+// ── One-time free trial (Organization.trialConsumedAt) ──────────────
+
+test("trial-eligible monthly checkout resolves the trial-enabled price", () => {
+  assert.equal(
+    resolvePaddleCheckoutPriceId("PROFESSIONAL", "MONTHLY", true, PADDLE_ENV),
+    "pri_01promonthly",
+  );
+  assert.equal(
+    resolvePaddleCheckoutPriceId("STARTER", "MONTHLY", true, PADDLE_ENV),
+    "pri_01startermonthly",
+  );
+});
+
+test("trial-consumed monthly checkout resolves the no-trial price", () => {
+  assert.equal(
+    resolvePaddleCheckoutPriceId("PROFESSIONAL", "MONTHLY", false, PADDLE_ENV),
+    "pri_01promonthlynotrial",
+  );
+  assert.equal(
+    resolvePaddleCheckoutPriceId("STARTER", "MONTHLY", false, PADDLE_ENV),
+    "pri_01startermonthlynotrial",
+  );
+});
+
+test("annual checkout always resolves a no-trial price", () => {
+  for (const eligible of [true, false]) {
+    assert.equal(
+      resolvePaddleCheckoutPriceId("PROFESSIONAL", "ANNUAL", eligible, PADDLE_ENV),
+      "pri_01proannualnotrial",
+    );
+    assert.equal(
+      resolvePaddleCheckoutPriceId("STARTER", "ANNUAL", eligible, PADDLE_ENV),
+      "pri_01starterannualnotrial",
+    );
+  }
+});
+
+test("annual falls back to the legacy no-trial annual price", () => {
+  const env = { ...PADDLE_ENV };
+  delete env.PADDLE_PRICE_PROFESSIONAL_ANNUAL_NO_TRIAL;
+  assert.equal(
+    resolvePaddleCheckoutPriceId("PROFESSIONAL", "ANNUAL", false, env),
+    "pri_01proannual",
+  );
+});
+
+test("consumed monthly checkout fails closed without a no-trial price", () => {
+  const env = { ...PADDLE_ENV };
+  delete env.PADDLE_PRICE_STARTER_MONTHLY_NO_TRIAL;
+  // Must NOT fall back to the trial-enabled monthly price.
+  assert.equal(
+    resolvePaddleCheckoutPriceId("STARTER", "MONTHLY", false, env),
+    null,
+  );
+});
+
+test("trial-eligible monthly checkout fails closed without a trial price", () => {
+  const env = { ...PADDLE_ENV };
+  delete env.PADDLE_PRICE_PROFESSIONAL_MONTHLY;
+  assert.equal(
+    resolvePaddleCheckoutPriceId("PROFESSIONAL", "MONTHLY", true, env),
+    null,
+  );
+});
+
+test("no-trial price IDs reverse-resolve to plan and interval", () => {
+  assert.deepEqual(
+    resolvePlanIntervalFromPaddlePriceId("pri_01promonthlynotrial", PADDLE_ENV),
+    { plan: "PROFESSIONAL", interval: "MONTHLY" },
+  );
+  assert.deepEqual(
+    resolvePlanIntervalFromPaddlePriceId("pri_01starterannualnotrial", PADDLE_ENV),
+    { plan: "STARTER", interval: "ANNUAL" },
+  );
+});
+
+// Source-level invariants — the trial claim, webhook marker, and
+// checkout guard are DB-coupled, so the durable guarantees are
+// asserted against the implementation directly.
+
+test("checkout claims the trial atomically before creating checkout", () => {
+  const actions = readFileSync(
+    new URL("../app/dashboard/settings/billing-actions.ts", import.meta.url),
+    "utf8",
+  );
+  const claimAt = actions.indexOf("claimOrganizationTrial(organizationId)");
+  const checkoutAt = actions.indexOf("createPaddleCheckout({");
+  assert.ok(claimAt > -1, "trial claim missing from checkout action");
+  assert.ok(
+    checkoutAt > claimAt,
+    "trial claim must run before Paddle checkout creation",
+  );
+  assert.equal(actions.includes('subscription.status !== "CANCELED"'), true);
+});
+
+test("trial marker is claimed by conditional update and never cleared", () => {
+  const trial = readFileSync(
+    new URL("../src/billing/trial.ts", import.meta.url),
+    "utf8",
+  );
+  // Atomic claim: conditional update on trialConsumedAt IS NULL.
+  assert.equal(trial.includes("trialConsumedAt: null"), true);
+  assert.equal(trial.includes("trialConsumedAt: new Date()"), true);
+  // The marker is never reset — "trialConsumedAt: null" may only
+  // appear inside where() filters (the IS NULL claim condition),
+  // never as a value written by update().
+  const nullMentions = trial.match(/trialConsumedAt:\s*null/g) ?? [];
+  assert.equal(nullMentions.length, 2);
+  assert.equal(/\.update\([^)]*trialConsumedAt:\s*null/.test(trial), false);
+});
+
+test("paddle webhook sync consumes the trial for unmarked orgs", () => {
+  const sync = readFileSync(
+    new URL("../src/billing/paddle/sync.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(sync.includes("markOrganizationTrialConsumed"), true);
+  assert.equal(sync.includes('mappedStatus === "TRIAL"'), true);
+});
+
+test("billing overview exposes durable trial eligibility", () => {
+  const data = readFileSync(
+    new URL("../src/prisma/billing-data.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(data.includes("trialConsumedAt"), true);
+  assert.equal(data.includes("trialEligible"), true);
 });

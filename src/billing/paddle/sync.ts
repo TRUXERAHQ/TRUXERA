@@ -6,6 +6,7 @@ import {
 } from "../billing.ts";
 import { resolvePlanIntervalFromPaddlePriceId } from "./prices.ts";
 import { PADDLE_PROVIDER_KEY } from "./client.ts";
+import { markOrganizationTrialConsumed } from "../trial.ts";
 
 /**
  * Paddle subscription lifecycle → TRUXERA SubscriptionStatus.
@@ -134,6 +135,11 @@ export async function syncPaddleSubscription(
       providerSubscriptionId: subscription.id,
       ...(mappedStatus === "TRIAL" ? trialDates : {}),
     });
+    // A trial observed for an unmarked org consumes the one-time
+    // trial — covers trials created outside self-serve checkout.
+    if (mappedStatus === "TRIAL") {
+      await markOrganizationTrialConsumed(organizationId);
+    }
     return { ok: true, organizationId, created: true };
   }
 
@@ -158,6 +164,11 @@ export async function syncPaddleSubscription(
   await db.orm.public.BillingSubscription.where({ id: target.id }).update(
     update as never,
   );
+  // Defense-in-depth: any subscription syncing as TRIAL consumes the
+  // organization's one-time trial, even if checkout never claimed it.
+  if (mappedStatus === "TRIAL") {
+    await markOrganizationTrialConsumed(target.organizationId);
+  }
   return { ok: true, organizationId: target.organizationId, created: false };
 }
 

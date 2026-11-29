@@ -237,13 +237,14 @@ enum DeliveryEventType {
 }
 
 model Organization {
-  id        Uuid               @id @onCreate(uuid(7))
-  name      String
-  slug      String             @unique
-  timezone  String             @default("UTC")
-  status    OrganizationStatus @default(ACTIVE)
-  createdAt temporal.CreatedAt
-  updatedAt temporal.UpdatedAt
+  id              Uuid               @id @onCreate(uuid(7))
+  name            String
+  slug            String             @unique
+  timezone        String             @default("UTC")
+  status          OrganizationStatus @default(ACTIVE)
+  trialConsumedAt DateTime?
+  createdAt       temporal.CreatedAt
+  updatedAt       temporal.UpdatedAt
 }
 
 model BillingSubscription {

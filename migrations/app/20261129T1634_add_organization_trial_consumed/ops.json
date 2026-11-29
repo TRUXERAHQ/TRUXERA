@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.Organization.trialConsumedAt",
+    "label": "Add column \"trialConsumedAt\" to \"Organization\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "trialConsumedAt",
+        "table": "Organization"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"trialConsumedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Organization",
+          "trialConsumedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"trialConsumedAt\" on \"Organization\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"trialConsumedAt\"",
+        "sql": "ALTER TABLE \"public\".\"Organization\" ADD COLUMN \"trialConsumedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"trialConsumedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Organization",
+          "trialConsumedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"trialConsumedAt\" on \"Organization\""
+        }
+      },
+      {
+        "description": "verify column \"trialConsumedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Organization",
+          "trialConsumedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  }
+]

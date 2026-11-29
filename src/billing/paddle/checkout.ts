@@ -1,7 +1,7 @@
 import type { Paddle } from "@paddle/paddle-node-sdk";
 import type { BillingInterval, BillingPlanKey } from "../billing.ts";
 import { redactSecrets } from "../../integrations/errors.ts";
-import { resolvePaddlePriceId } from "./prices.ts";
+import { resolvePaddleCheckoutPriceId } from "./prices.ts";
 
 function logCheckoutFailure(context: string, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
@@ -43,8 +43,19 @@ export async function createPaddleCheckout(input: {
    * approved in the Paddle dashboard.
    */
   checkoutPageUrl: string;
+  /**
+   * True only when the organization won the one-time trial claim for
+   * this checkout (Organization.trialConsumedAt was null). Resolves
+   * the trial-enabled monthly price; false resolves the dedicated
+   * no-trial price so Paddle can never grant a second trial.
+   */
+  trialEligible: boolean;
 }): Promise<PaddleCheckoutResult> {
-  const priceId = resolvePaddlePriceId(input.plan, input.interval);
+  const priceId = resolvePaddleCheckoutPriceId(
+    input.plan,
+    input.interval,
+    input.trialEligible,
+  );
   if (!priceId) {
     return {
       ok: false,

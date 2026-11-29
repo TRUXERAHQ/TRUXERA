@@ -25,6 +25,12 @@ export type BillingOverview = BillingState & {
   providerSubscriptionId: string | null;
   /** Paddle-hosted management URLs (update payment method / cancel). */
   managementUrls: PaddleSubscriptionManagementUrls | null;
+  /**
+   * True when the organization has never consumed its one-time free
+   * trial (Organization.trialConsumedAt == null). Authoritative marker
+   * — independent of the mutable subscription row.
+   */
+  trialEligible: boolean;
 };
 
 /**
@@ -46,9 +52,10 @@ export async function getBillingOverviewForUser(
   );
   if (!membership || !canReadIntegrations(membership.role)) return null;
 
-  const [subscription, trucks, drivers, loads, deliveries, members, integrations] =
+  const [subscription, organization, trucks, drivers, loads, deliveries, members, integrations] =
     await Promise.all([
       db.orm.public.BillingSubscription.where({ organizationId }).first(),
+      db.orm.public.Organization.where({ id: organizationId }).first(),
       db.orm.public.Truck.where({ organizationId, deactivatedAt: null })
         .aggregate((aggregate) => ({ total: aggregate.count() })),
       db.orm.public.Driver.where({ organizationId })
@@ -115,5 +122,7 @@ export async function getBillingOverviewForUser(
     billingProvider: providerConnected ? (provider?.key ?? null) : null,
     providerSubscriptionId: subscription?.providerSubscriptionId ?? null,
     managementUrls,
+    trialEligible:
+      organization != null && organization.trialConsumedAt == null,
   };
 }

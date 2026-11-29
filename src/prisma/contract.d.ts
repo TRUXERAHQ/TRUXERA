@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'6a494d6e54e0095e853009b688661a4771d8672c155d22b6ddcab23b71461154'>;
+  StorageHashBase<'d68ff9da5b199e13d74fee239bdc0ec5ecf3601c8744c4b7e18ea6d3d2533ea9'>;
 export type ExecutionHash =
   ExecutionHashBase<'0f166a2faafff4e68df27b1769265fa31ec8f774e2bd1f059251b492d2d9f611'>;
 export type ProfileHash =
@@ -1097,6 +1097,7 @@ export namespace Models {
     slug: FieldOutputTypes['public']['Organization']['slug'];
     status: FieldOutputTypes['public']['Organization']['status'];
     timezone: FieldOutputTypes['public']['Organization']['timezone'];
+    trialConsumedAt: FieldOutputTypes['public']['Organization']['trialConsumedAt'];
     updatedAt: FieldOutputTypes['public']['Organization']['updatedAt'];
     readonly [RelationKeys]?: never;
   };
@@ -3459,6 +3460,13 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', 'UTC'>;
                   };
+                  readonly many: false;
+                };
+                readonly trialConsumedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -5988,6 +5996,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly trialConsumedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -6008,6 +6024,7 @@ type ContractBase = Omit<
                 readonly slug: { readonly column: 'slug' };
                 readonly status: { readonly column: 'status' };
                 readonly timezone: { readonly column: 'timezone' };
+                readonly trialConsumedAt: { readonly column: 'trialConsumedAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
