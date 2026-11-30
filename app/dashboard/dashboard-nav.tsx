@@ -647,17 +647,6 @@ function DashboardNav({
         controlsTarget &&
         createPortal(
           <div className="flex items-center gap-2 xl:hidden">
-            <button
-              type="button"
-              aria-label={
-                isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
-              }
-              title={isDarkTheme ? "Light theme" : "Dark theme"}
-              onClick={toggleTheme}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
-            >
-              {isDarkTheme ? <SunIcon /> : <MoonIcon />}
-            </button>
             {notificationsNode && (
               <Link
                 href={notificationsNode.href}
@@ -805,6 +794,19 @@ function DashboardNav({
                 Sign out
               </button>
             </form>
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                aria-label={
+                  isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
+                }
+                title={isDarkTheme ? "Light theme" : "Dark theme"}
+                onClick={toggleTheme}
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
+              >
+                {isDarkTheme ? <SunIcon /> : <MoonIcon />}
+              </button>
+            </div>
           </div>
             </div>
           </>,
