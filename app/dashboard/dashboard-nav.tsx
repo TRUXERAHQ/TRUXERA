@@ -176,9 +176,9 @@ const PRIMARY_NAV_IDS = new Set([
 ]);
 
 // Menu drawer contains only secondary/account destinations. Notifications
-// is excluded too — it lives as a dedicated bell control at the right end
-// of the mobile quick-nav strip instead.
-const MOBILE_MENU_EXCLUDE_IDS = new Set([...PRIMARY_NAV_IDS, "notifications"]);
+// now sits beside Account at the end of the drawer; the dedicated bell
+// control at the right end of the mobile header is kept as a shortcut.
+const MOBILE_MENU_EXCLUDE_IDS = new Set(PRIMARY_NAV_IDS);
 
 const linkIdle =
   "flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-2 text-sm font-medium transition-colors border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]";
@@ -433,13 +433,6 @@ function DashboardNav({
     },
     {
       kind: "link",
-      id: "notifications",
-      label: "Notifications",
-      icon: "bell",
-      href: href("/dashboard/notifications"),
-    },
-    {
-      kind: "link",
       id: "settings",
       label: "Settings",
       icon: "settings",
@@ -451,6 +444,13 @@ function DashboardNav({
       label: "Billing",
       icon: "billing",
       href: href("/dashboard/billing"),
+    },
+    {
+      kind: "link",
+      id: "notifications",
+      label: "Notifications",
+      icon: "bell",
+      href: href("/dashboard/notifications"),
     },
     {
       kind: "link",
