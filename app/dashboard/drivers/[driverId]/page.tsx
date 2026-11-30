@@ -16,7 +16,6 @@ import {
   labelClass,
   Notice,
   resourceStatusTone,
-  TrialReadOnlyNotice,
 } from "../../ui";
 
 type Props = {
@@ -73,13 +72,6 @@ async function DriverDetailsContent({ params, searchParams }: Props) {
             </Notice>
           </div>
         )}
-        {context.trialReadOnly && (
-          <div className="mt-5">
-            <TrialReadOnlyNotice
-              billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
-            />
-          </div>
-        )}
 
         <section className="mt-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
@@ -95,7 +87,7 @@ async function DriverDetailsContent({ params, searchParams }: Props) {
                 {details.driver.status.toLowerCase().replaceAll("_", " ")}
               </Badge>
             </div>
-            {context.canMutate && (
+            {context.canManage && (
               <Link
                 href={`/dashboard/drivers/${encodeURIComponent(driverId)}/edit?${organizationQuery(context.organization.id)}`}
                 className={buttonSecondaryClass}

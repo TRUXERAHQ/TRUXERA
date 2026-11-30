@@ -453,17 +453,23 @@ export function organizationHasOperationalAccess(input: {
 }
 
 /**
- * Mutation-level gate: page access and operational mutation rights are
- * deliberately different. Provider-managed trials (Paddle/Stripe) grant
- * read-only operational access — the organization can evaluate every
- * intelligence surface but cannot execute dispatch/load/truck changes.
- * ACTIVE grants mutations. Legacy internal trials (no providerKey) keep
- * their pre-existing behavior. Grandfathered pre-cutoff organizations
- * are unaffected.
+ * Mutation-level gate for TRUXERA-internal operational writes.
+ *
+ * Trial boundary: a provider-managed trial (Paddle/Stripe) grants FULL
+ * internal operational access — trial users create loads, assign
+ * deliveries, manage trucks and drivers, and run every normal workflow
+ * so they can evaluate the product. The trial boundary is NOT internal
+ * mutations; it is external provider write-back. No connector currently
+ * implements provider-side operational writes, but any future one MUST
+ * pass through a centralized provider-write authorization check that
+ * requires an ACTIVE paid subscription and denies TRIAL — never
+ * per-connector logic.
+ *
+ * CANCELED, PAUSED, and post-cutoff organizations with no subscription
+ * are denied here so direct server-action invocation cannot bypass the
+ * page gate. Grandfathered pre-cutoff organizations are unaffected.
  */
-export type OperationalMutationDenial =
-  | "TRIAL_READ_ONLY"
-  | "NO_OPERATIONAL_ACCESS";
+export type OperationalMutationDenial = "NO_OPERATIONAL_ACCESS";
 
 export function operationalMutationDenial(input: {
   createdAt: Date | string | null | undefined;
@@ -481,12 +487,15 @@ export function operationalMutationDenial(input: {
 
   const subscription = input.subscription;
   if (!subscription) return "NO_OPERATIONAL_ACCESS";
-  if (subscription.status === "ACTIVE") return null;
-  if (subscription.status === "TRIAL") {
-    if (subscription.providerKey != null) return "TRIAL_READ_ONLY";
-    return resolveBillingState(subscription).trialExpired
-      ? "NO_OPERATIONAL_ACCESS"
-      : null;
+  if (subscription.status === "ACTIVE" || subscription.status === "TRIAL") {
+    if (subscription.status === "TRIAL" && subscription.providerKey == null) {
+      // Legacy internal trial: preserve prior behavior — allowed only
+      // while the local trial window is unexpired.
+      return resolveBillingState(subscription).trialExpired
+        ? "NO_OPERATIONAL_ACCESS"
+        : null;
+    }
+    return null;
   }
   return "NO_OPERATIONAL_ACCESS";
 }

@@ -87,9 +87,11 @@ async function authorizeWrite(
   }
 
   // Action-level subscription gate: page gating alone is not sufficient —
-  // server actions must independently reject mutations when the org's
-  // subscription does not allow them (provider trial = read-only;
-  // canceled/paused/none = no operational access for post-cutoff orgs).
+  // server actions must independently reject mutations when the org has
+  // no operational access (CANCELED/PAUSED/no subscription for
+  // post-cutoff orgs). Provider-managed trials are allowed: internal
+  // mutations are part of the trial evaluation. External provider
+  // write-back, if ever added, must use a separate ACTIVE-only gate.
   const subscription = await tx.orm.public.BillingSubscription.where({
     organizationId,
   }).first();

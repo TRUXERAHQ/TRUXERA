@@ -10,16 +10,17 @@ import {
 export type OperationalAccess = {
   /** Page-level gate: may the org reach operational surfaces at all? */
   allowed: boolean;
-  /** Action-level gate: may the org execute operational mutations? */
+  /** Action-level gate: may the org execute TRUXERA-internal mutations?
+   *  Provider-managed trials pass — internal mutations are allowed
+   *  during trial; only CANCELED/PAUSED/no-access are denied. */
   canMutate: boolean;
-  /** True only when the sole blocker is a provider-managed read-only trial. */
-  trialReadOnly: boolean;
 };
 
 /**
  * Loads the org's subscription row once and evaluates both gates.
  * `allowed` preserves the existing page-gate semantics; `canMutate`
- * additionally excludes provider-managed trials, which are read-only.
+ * applies the same rule at the action layer so direct server-action
+ * invocation cannot bypass it.
  */
 export async function getOperationalAccess(input: {
   organizationId: string;
@@ -39,11 +40,6 @@ export async function getOperationalAccess(input: {
       createdAt: input.organizationCreatedAt,
       subscription,
     }),
-    trialReadOnly:
-      operationalMutationDenial({
-        createdAt: input.organizationCreatedAt,
-        subscription,
-      }) === "TRIAL_READ_ONLY",
   };
 }
 
@@ -58,12 +54,9 @@ export async function checkOperationalAccess(input: {
   return (await getOperationalAccess(input)).allowed;
 }
 
-/** User-safe denial messages for operational mutations. */
+/** User-safe denial message for blocked operational mutations. */
 export function operationalMutationErrorMessage(
-  denial: OperationalMutationDenial,
+  _denial: OperationalMutationDenial,
 ): string {
-  if (denial === "TRIAL_READ_ONLY") {
-    return "TRUXERA is in read-only mode during your free trial. Activate a paid plan to make operational changes.";
-  }
   return "Your organization does not have an active subscription. Activate a plan to make operational changes.";
 }

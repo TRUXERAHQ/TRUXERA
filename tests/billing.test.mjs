@@ -451,7 +451,7 @@ test("subscription gate: legacy orgs are grandfathered, new orgs are not", () =>
   assert.equal(freshWithTrial, true);
 });
 
-test("operational mutations: ACTIVE allows, provider TRIAL is read-only", () => {
+test("operational mutations: ACTIVE and provider TRIAL allow internal writes", () => {
   const postCutoff = new Date("2026-11-29T00:00:00Z");
   const base = {
     plan: "STARTER",
@@ -467,19 +467,21 @@ test("operational mutations: ACTIVE allows, provider TRIAL is read-only", () => 
     }),
     true,
   );
+  // Trial boundary is external provider write-back, not internal
+  // mutations — a provider-managed trial allows full internal operation.
   assert.equal(
     operationalMutationDenial({
       createdAt: postCutoff,
       subscription: { ...base, status: "TRIAL" },
     }),
-    "TRIAL_READ_ONLY",
+    null,
   );
   assert.equal(
     subscriptionAllowsOperationalMutations({
       createdAt: postCutoff,
       subscription: { ...base, status: "TRIAL" },
     }),
-    false,
+    true,
   );
 });
 

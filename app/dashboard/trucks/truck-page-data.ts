@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { selectAccessibleOrganization } from "@/src/auth/tenant-policy";
 import { canManageFleet } from "@/src/trucks/truck-policy";
-import { getOperationalAccess } from "@/src/billing/subscription-gate";
+import { checkOperationalAccess } from "@/src/billing/subscription-gate";
 import {
   getMembershipForUserInOrganization,
   getOrganizationsForUser,
@@ -47,12 +47,11 @@ export async function getTruckPageContext(
   if (!membership) redirect("/onboarding");
 
   // Mandatory subscription gate — fleet surfaces are operational.
-  // canMutate is stricter: provider-managed trials are read-only.
-  const access = await getOperationalAccess({
+  const allowed = await checkOperationalAccess({
     organizationId: organization.id,
     organizationCreatedAt: organization.createdAt,
   });
-  if (!access.allowed) {
+  if (!allowed) {
     redirect(
       `/dashboard/billing?organizationId=${encodeURIComponent(organization.id)}&gate=subscription`,
     );
@@ -63,8 +62,6 @@ export async function getTruckPageContext(
     organizations,
     organization,
     membership,
-    canMutate: canManageFleet(membership.role) && access.canMutate,
-    trialReadOnly: access.trialReadOnly,
     showArchived: firstValue(searchParams.showArchived) === "true",
     notice: firstValue(searchParams.created)
       ? "Truck added to the fleet."

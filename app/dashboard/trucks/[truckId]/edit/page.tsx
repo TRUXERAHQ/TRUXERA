@@ -5,7 +5,7 @@ import { isUuid } from "@/src/trucks/truck-policy";
 import { canManageFleet, getTruckPageContext, type TruckPageSearchParams } from "../../truck-page-data";
 import TruckForm from "../../truck-form";
 import TruckShell from "../../truck-shell";
-import { BackLink, TrialReadOnlyNotice } from "../../../ui";
+import { BackLink } from "../../../ui";
 
 type Props = {
   params: Promise<{ truckId: string }>;
@@ -60,26 +60,20 @@ async function EditTruckContent({ params, searchParams }: Props) {
             is preserved.
           </p>
           <div className="mt-7">
-            {context.canMutate ? (
-              <TruckForm
-                organizationId={context.organization.id}
-                truckId={details.truck.id}
-                initial={{
-                  unitNumber: details.truck.unitNumber,
-                  vin: details.truck.vin,
-                  capacityKg:
-                    details.truck.capacityKg === null
-                      ? null
-                      : String(details.truck.capacityKg),
-                  status: details.truck.status,
-                  currentLocation: details.truck.currentLocation,
-                }}
-              />
-            ) : (
-              <TrialReadOnlyNotice
-                billingHref={`/dashboard/billing?organizationId=${encodeURIComponent(context.organization.id)}`}
-              />
-            )}
+            <TruckForm
+              organizationId={context.organization.id}
+              truckId={details.truck.id}
+              initial={{
+                unitNumber: details.truck.unitNumber,
+                vin: details.truck.vin,
+                capacityKg:
+                  details.truck.capacityKg === null
+                    ? null
+                    : String(details.truck.capacityKg),
+                status: details.truck.status,
+                currentLocation: details.truck.currentLocation,
+              }}
+            />
           </div>
         </section>
       </div>

@@ -13,7 +13,6 @@ import {
   buttonSecondaryClass,
   EmptyState,
   PageHeader,
-  TrialReadOnlyNotice,
 } from "../ui";
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
@@ -50,7 +49,7 @@ async function LoadsContent({ searchParams }: Props) {
         title="Loads & deliveries"
         description="Create customer loads with one or more delivery stops."
         actions={
-          context.canMutate ? (
+          context.canManage ? (
             <Link href={addHref} className={buttonPrimaryClass}>
               Create load
             </Link>
@@ -58,21 +57,13 @@ async function LoadsContent({ searchParams }: Props) {
         }
       />
 
-      {context.trialReadOnly && (
-        <div className="mt-5">
-          <TrialReadOnlyNotice
-            billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
-          />
-        </div>
-      )}
-
       {result.loads.length === 0 ? (
         <div className="mt-8">
           <EmptyState
             title="No loads yet"
             description="Create a load and add its delivery stops before assigning a truck and driver."
             action={
-              context.canMutate ? (
+              context.canManage ? (
                 <Link href={addHref} className={buttonPrimaryClass}>
                   Create your first load
                 </Link>

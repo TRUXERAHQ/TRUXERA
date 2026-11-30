@@ -47,7 +47,6 @@ import {
   Notice,
   riskTone,
   statusTone,
-  TrialReadOnlyNotice,
 } from "../../ui";
 
 type Props = {
@@ -208,13 +207,6 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
         <BackLink href={`/dashboard/loads?${organizationQuery(context.organization.id)}`}>
           Back to loads
         </BackLink>
-        {context.trialReadOnly && (
-          <div className="mt-5">
-            <TrialReadOnlyNotice
-              billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
-            />
-          </div>
-        )}
         {(context.created || context.updated || context.statusUpdated) && (
           <div className="mt-5">
             <Notice tone="success">
@@ -239,7 +231,7 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {context.canMutate && (
+              {context.canManage && (
                 <Link
                   href={`/dashboard/loads/${encodeURIComponent(loadId)}/edit?${organizationQuery(context.organization.id)}`}
                   className={buttonSecondaryClass}
@@ -536,7 +528,7 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                       );
                     })()}
 
-                    {context.canMutate && statusTransitions.length > 0 && (
+                    {context.canManage && statusTransitions.length > 0 && (
                       <DeliveryStatusForm
                         organizationId={context.organization.id}
                         deliveryId={delivery.id}
@@ -550,11 +542,9 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                         transitions are allowed.
                       </p>
                     )}
-                    {!context.canMutate && statusTransitions.length > 0 && (
+                    {!context.canManage && statusTransitions.length > 0 && (
                       <p className="mt-4 text-xs text-slate-500">
-                        {context.trialReadOnly
-                          ? "TRUXERA is in read-only mode during your free trial."
-                          : "Your role allows delivery history viewing only."}
+                        Your role allows delivery history viewing only.
                       </p>
                     )}
 

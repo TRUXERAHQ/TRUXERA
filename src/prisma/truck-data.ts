@@ -27,9 +27,11 @@ type WriteTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * Action-level subscription gate for fleet mutations. Page gating alone
- * is not sufficient — provider-managed trials are read-only and
- * canceled/paused/unsubscribed post-cutoff orgs must not mutate via
- * direct server-action invocation.
+ * is not sufficient — CANCELED/PAUSED/unsubscribed post-cutoff orgs must
+ * not mutate via direct server-action invocation. Provider-managed
+ * trials pass: internal mutations are allowed during trial evaluation.
+ * External provider write-back, if ever added, must use a separate
+ * ACTIVE-only gate — never per-connector logic.
  */
 async function subscriptionWriteDenial(
   tx: WriteTransaction,

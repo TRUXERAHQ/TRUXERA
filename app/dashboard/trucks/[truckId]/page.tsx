@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getTruckDetailsForOrganization } from "@/src/prisma/truck-data";
 import { isUuid } from "@/src/trucks/truck-policy";
 import TruckDeactivationForm from "../truck-deactivation-form";
-import { getTruckPageContext, type TruckPageSearchParams, firstTruckSearchValue } from "../truck-page-data";
+import { canManageFleet, getTruckPageContext, type TruckPageSearchParams, firstTruckSearchValue } from "../truck-page-data";
 import TruckShell from "../truck-shell";
 import {
   BackLink,
@@ -13,7 +13,6 @@ import {
   labelClass,
   Notice,
   resourceStatusTone,
-  TrialReadOnlyNotice,
 } from "../../ui";
 
 type Props = {
@@ -55,6 +54,7 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
   if (!details) notFound();
 
   const { truck, assignments } = details;
+  const canManage = canManageFleet(context.membership.role);
   const alert = firstTruckSearchValue(query.error);
   const assignedWeight =
     assignments.length === 1 ? assignments[0].delivery.load.weightKg : null;
@@ -82,13 +82,6 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
             <Notice tone={alert ? "danger" : "success"}>
               {alert ? context.notice ?? "The truck could not be updated." : context.notice}
             </Notice>
-          </div>
-        )}
-        {context.trialReadOnly && (
-          <div className="mt-5">
-            <TrialReadOnlyNotice
-              billingHref={`/dashboard/billing?organizationId=${encodeURIComponent(context.organization.id)}`}
-            />
           </div>
         )}
 
@@ -119,7 +112,7 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
               )}
             </div>
 
-            {context.canMutate && (
+            {canManage && (
               <div className="flex flex-wrap gap-2">
                 {!truck.deactivatedAt && (
                   <Link

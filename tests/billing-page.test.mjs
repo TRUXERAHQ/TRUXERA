@@ -178,11 +178,9 @@ test("subscription gate is enforced server-side with billing exemptions", () => 
     new URL("../app/dashboard/operations-page-data.ts", import.meta.url),
     "utf8",
   );
-  assert.equal(pageData.includes("getOperationalAccess"), true);
+  assert.equal(pageData.includes("checkOperationalAccess"), true);
   assert.equal(pageData.includes("subscriptionExempt"), true);
   assert.equal(pageData.includes("gate=subscription"), true);
-  assert.equal(pageData.includes("canMutate"), true);
-  assert.equal(pageData.includes("trialReadOnly"), true);
 
   const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("checkOperationalAccess"), true);
@@ -221,18 +219,27 @@ test("operational mutations are gated at the data layer, not just pages", () => 
   );
 });
 
-test("trial read-only denial is distinguishable from other failures", () => {
+test("mutation denial is distinguishable and trial is not read-only", () => {
+  const billing = readFileSync(
+    new URL("../src/billing/billing.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(billing.includes("NO_OPERATIONAL_ACCESS"), true);
   const gate = readFileSync(
     new URL("../src/billing/subscription-gate.ts", import.meta.url),
     "utf8",
   );
-  assert.equal(gate.includes("TRIAL_READ_ONLY"), true);
-  assert.equal(
-    gate.includes("read-only mode during your free trial"),
-    true,
-  );
   assert.equal(gate.includes("getOperationalAccess"), true);
-  assert.equal(gate.includes("trialReadOnly"), true);
+  // The trial boundary is provider write-back, not internal mutations —
+  // no TRIAL-specific internal denial may remain.
+  assert.equal(gate.includes("TRIAL_READ_ONLY"), false);
+  assert.equal(gate.includes("read-only mode during your free trial"), false);
+
+  const ui = readFileSync(
+    new URL("../app/dashboard/ui.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(ui.includes("TrialReadOnlyNotice"), false);
 });
 
 test("integrations remain available during trial (no mutation gate)", () => {
@@ -267,19 +274,12 @@ test("integrations remain available during trial (no mutation gate)", () => {
   assert.equal(mcleod.includes('method: "DELETE"'), false);
 });
 
-test("trial read-only UI keeps capabilities visible with notice", () => {
-  const ui = readFileSync(
-    new URL("../app/dashboard/ui.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.equal(ui.includes("TrialReadOnlyNotice"), true);
-  assert.equal(ui.includes("Trial — Read-only"), true);
-  assert.equal(ui.includes("Activate a paid plan"), true);
-
+test("trial users keep normal operational UX (no fake read-only UI)", () => {
   const dispatch = readFileSync(
     new URL("../app/dashboard/dispatch/page.tsx", import.meta.url),
     "utf8",
   );
-  assert.equal(dispatch.includes("context.canMutate"), true);
-  assert.equal(dispatch.includes("TrialReadOnlyNotice"), true);
+  assert.equal(dispatch.includes("TrialReadOnlyNotice"), false);
+  assert.equal(dispatch.includes("canMutate"), false);
+  assert.equal(dispatch.includes("context.canManage"), true);
 });
