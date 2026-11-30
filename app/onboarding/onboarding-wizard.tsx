@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   BILLING_PLANS,
   type BillingInterval,
@@ -183,48 +183,7 @@ function PlanCard({
   );
 }
 
-function CheckoutForm({
-  organizationId,
-  plan,
-  interval,
-  label,
-}: {
-  organizationId: string;
-  plan: BillingPlanKey;
-  interval: BillingInterval;
-  label: string;
-}) {
-  const [state, action, pending] = useActionState<
-    CheckoutActionState,
-    FormData
-  >(startBillingCheckoutAction, {});
-
-  useEffect(() => {
-    if (state.url) window.location.assign(state.url);
-  }, [state.url]);
-
-  return (
-    <form action={action} className="mt-5">
-      <input type="hidden" name="organizationId" value={organizationId} />
-      <input type="hidden" name="plan" value={plan} />
-      <input type="hidden" name="interval" value={interval} />
-      <button
-        type="submit"
-        disabled={pending}
-        aria-busy={pending}
-        className={`${buttonPrimaryClass} w-full py-3 text-base`}
-      >
-        {pending ? "Redirecting to secure checkout…" : label}
-      </button>
-      {state.error && (
-        <p className="mt-2 text-center text-sm text-rose-600">{state.error}</p>
-      )}
-    </form>
-  );
-}
-
 export default function OnboardingWizard() {
-  const [step, setStep] = useState<WizardStep>("setup");
   const [orgName, setOrgName] = useState("");
   const [fleetSize, setFleetSize] = useState("");
   const [organizationId, setOrganizationId] = useState<string | null>(null);
@@ -234,16 +193,42 @@ export default function OnboardingWizard() {
     OrganizationActionState,
     FormData
   >(createOrganizationAction, {});
+  const [checkoutState, checkoutAction, checkoutPending] = useActionState<
+    CheckoutActionState,
+    FormData
+  >(startBillingCheckoutAction, {});
+  const orgFormRef = useRef<HTMLFormElement>(null);
+  const checkoutFormRef = useRef<HTMLFormElement>(null);
+  const autoCheckoutArmed = useRef(false);
 
-  // Once the organization exists, move to plan selection and preselect a
-  // plan from the optional fleet-size hint.
+  // Fleet size suggests a plan while the organization does not exist yet.
+  const handleFleetSizeChange = (value: string) => {
+    setFleetSize(value);
+    if (!organizationId) setPlan(suggestedPlan(value));
+  };
+
+  // Once the organization exists, arm the checkout form so the primary
+  // CTA can submit it directly.
   useEffect(() => {
     if (orgState.organizationId) {
       setOrganizationId(orgState.organizationId);
-      setPlan(suggestedPlan(fleetSize));
-      setStep("plan");
+      autoCheckoutArmed.current = true;
     }
-  }, [orgState.organizationId, fleetSize]);
+  }, [orgState.organizationId]);
+
+  // Automatically continue into Paddle checkout right after the
+  // organization is created — the approved flow has no intermediate
+  // "Continue" step.
+  useEffect(() => {
+    if (organizationId && autoCheckoutArmed.current) {
+      autoCheckoutArmed.current = false;
+      checkoutFormRef.current?.requestSubmit();
+    }
+  }, [organizationId]);
+
+  useEffect(() => {
+    if (checkoutState.url) window.location.assign(checkoutState.url);
+  }, [checkoutState.url]);
 
   const selectedPlan = BILLING_PLANS[plan];
   const priceCents =
@@ -251,12 +236,13 @@ export default function OnboardingWizard() {
       ? selectedPlan.prices?.monthlyCents ?? null
       : selectedPlan.prices?.annualCents ?? null;
   const isTrialCheckout = interval === "MONTHLY";
+  const ctaPending = orgPending || checkoutPending;
 
   return (
     <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {/* Dark navy TRUXERA header */}
       <header className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-950 px-6 py-4 text-white sm:px-10">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between">
           <p className="text-sm font-bold uppercase tracking-[0.3em] text-indigo-200">
             TRUXERA
           </p>
@@ -266,193 +252,214 @@ export default function OnboardingWizard() {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12 lg:py-14">
+      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] lg:items-stretch lg:gap-10 lg:py-10">
         {/* Left hero — approved truck/road/mountain scene (reference mockup) */}
-        <div className="hidden lg:block">
+        <div className="relative hidden overflow-hidden rounded-2xl lg:block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/onboarding-hero.jpg"
             alt="Blue reefer truck on an open road toward mountains at sunset"
-            className="h-auto w-full rounded-2xl"
+            className="absolute inset-0 h-full w-full object-cover object-center"
           />
         </div>
 
-        {/* Right — white onboarding panel */}
-        <section className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-10">
-          <ProgressSteps current={step} />
+        {/* Right — large white onboarding card: setup + plan + trial CTA */}
+        <section className="w-full self-center rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-10">
+          <ProgressSteps current="setup" />
 
-          {step === "setup" ? (
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Set Up Your Fleet
-            </h1>
-            <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
-              Create your organization to get started with TRUXERA&apos;s
-              intelligent fleet operations platform.
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            Set Up Your Fleet
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
+            Create your organization to get started with TRUXERA&apos;s
+            intelligent fleet operations platform.
+          </p>
+
+          <form
+            id="onboarding-org-form"
+            ref={orgFormRef}
+            action={orgAction}
+            className="mt-6 grid gap-5 sm:grid-cols-2"
+          >
+            <div className="sm:col-span-2">
+              <label htmlFor="organization-name" className={labelClass}>
+                Organization name
+              </label>
+              <input
+                id="organization-name"
+                name="name"
+                autoComplete="organization"
+                required
+                minLength={2}
+                maxLength={100}
+                value={orgName}
+                onChange={(event) => setOrgName(event.target.value)}
+                aria-invalid={Boolean(orgState.error)}
+                aria-describedby={
+                  orgState.error ? "organization-error" : undefined
+                }
+                className={inputClass}
+                placeholder="Acme Logistics"
+              />
+              {orgState.error && (
+                <p
+                  id="organization-error"
+                  role="alert"
+                  className="mt-2 text-sm text-rose-600"
+                >
+                  {orgState.error}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="fleet-size" className={labelClass}>
+                Fleet size{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </label>
+              <select
+                id="fleet-size"
+                name="fleetSize"
+                value={fleetSize}
+                onChange={(event) => handleFleetSizeChange(event.target.value)}
+                className={inputClass}
+              >
+                {FLEET_SIZE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1.5 text-xs text-slate-400">
+                Helps us suggest the right plan — you can change it any time.
+              </p>
+            </div>
+          </form>
+
+          {/* Choose your plan — same screen, per approved composition */}
+          <div className="mt-8 border-t border-slate-100 pt-7">
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+              Choose Your Plan
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {orgName || "Your organization"} — pick the plan that fits your
+              fleet. You can change it later.
             </p>
 
-            <form action={orgAction} className="mt-8 space-y-5">
-              <div>
-                <label htmlFor="organization-name" className={labelClass}>
-                  Organization name
-                </label>
-                <input
-                  id="organization-name"
-                  name="name"
-                  autoComplete="organization"
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  value={orgName}
-                  onChange={(event) => setOrgName(event.target.value)}
-                  aria-invalid={Boolean(orgState.error)}
-                  aria-describedby={
-                    orgState.error ? "organization-error" : undefined
-                  }
-                  className={inputClass}
-                  placeholder="Acme Logistics"
-                />
-                {orgState.error && (
-                  <p
-                    id="organization-error"
-                    role="alert"
-                    className="mt-2 text-sm text-rose-600"
-                  >
-                    {orgState.error}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="fleet-size" className={labelClass}>
-                  Fleet size{" "}
-                  <span className="font-normal text-slate-400">(optional)</span>
-                </label>
-                <select
-                  id="fleet-size"
-                  name="fleetSize"
-                  value={fleetSize}
-                  onChange={(event) => setFleetSize(event.target.value)}
-                  className={inputClass}
+            <div className="mt-5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+              {(["MONTHLY", "ANNUAL"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setInterval(value)}
+                  aria-pressed={interval === value}
+                  className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                    interval === value
+                      ? "bg-white text-slate-900 shadow-sm"
+                      : "text-slate-500 hover:text-slate-700"
+                  }`}
                 >
-                  {FLEET_SIZE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1.5 text-xs text-slate-400">
-                  Helps us suggest the right plan — you can change it any time.
+                  {value === "MONTHLY" ? "Monthly" : "Annual"}
+                  {value === "ANNUAL" && (
+                    <span className="ml-1.5 text-xs font-semibold text-emerald-700">
+                      −20%
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {ONBOARDING_PLANS.map((planKey) => (
+                <PlanCard
+                  key={planKey}
+                  planKey={planKey}
+                  interval={interval}
+                  selected={plan === planKey}
+                  onSelect={() => setPlan(planKey)}
+                />
+              ))}
+            </div>
+
+            {isTrialCheckout ? (
+              <div className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <p className="text-sm font-semibold text-slate-900">
+                  7-day free trial · Card required · $0 charged today
+                </p>
+                <p className="mt-1.5 text-sm leading-6 text-slate-600">
+                  Your payment method is collected securely. You won&apos;t be
+                  charged during your trial. If you don&apos;t cancel before
+                  the trial ends, your selected plan will begin automatically.
                 </p>
               </div>
-
-              <button
-                type="submit"
-                disabled={orgPending}
-                className={`${buttonPrimaryClass} w-full py-3 text-base disabled:cursor-wait disabled:opacity-60`}
-              >
-                {orgPending ? "Creating organization…" : "Continue"}
-              </button>
-            </form>
-          </div>
-        ) : (
-          organizationId && (
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                Choose your plan
-              </h1>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {orgName || "Your organization"} is ready. Pick the plan that
-                fits your fleet — you can change it later.
+            ) : (
+              <p className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+                Secure checkout powered by Paddle. You&apos;ll confirm payment
+                details before your subscription begins.
               </p>
+            )}
 
-              <div className="mt-6 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
-                {(["MONTHLY", "ANNUAL"] as const).map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setInterval(value)}
-                    aria-pressed={interval === value}
-                    className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                      interval === value
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-500 hover:text-slate-700"
-                    }`}
-                  >
-                    {value === "MONTHLY" ? "Monthly" : "Annual"}
-                    {value === "ANNUAL" && (
-                      <span className="ml-1.5 text-xs font-semibold text-emerald-700">
-                        −20%
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
+            <form
+              id="onboarding-checkout-form"
+              ref={checkoutFormRef}
+              action={checkoutAction}
+              className="mt-5"
+            >
+              <input type="hidden" name="organizationId" value={organizationId ?? ""} />
+              <input type="hidden" name="plan" value={plan} />
+              <input type="hidden" name="interval" value={interval} />
+            </form>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                {ONBOARDING_PLANS.map((planKey) => (
-                  <PlanCard
-                    key={planKey}
-                    planKey={planKey}
-                    interval={interval}
-                    selected={plan === planKey}
-                    onSelect={() => setPlan(planKey)}
-                  />
-                ))}
-              </div>
-
+            <div className="mt-5">
               {isTrialCheckout ? (
-                <div className="mt-8">
-                  <p className="text-sm font-semibold text-slate-900">
-                    7-day free trial · Card required · $0 charged today
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Your payment method is collected securely. You won&apos;t be
-                    charged during your trial. If you don&apos;t cancel before
-                    the trial ends, your selected plan will begin
-                    automatically.
-                  </p>
-                  <CheckoutForm
-                    organizationId={organizationId}
-                    plan={plan}
-                    interval={interval}
-                    label={`Start 7-Day Free Trial — ${formatPlanPrice(priceCents)}/mo`}
-                  />
-                  <p className="mt-3 text-center text-xs text-slate-500">
-                    Cancel anytime before your trial ends.
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-8">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {selectedPlan.label} — {formatPlanPrice(priceCents)}
-                    /year billed annually
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Secure checkout powered by Paddle. You&apos;ll confirm
-                    payment details before your subscription begins.
-                  </p>
-                  <CheckoutForm
-                    organizationId={organizationId}
-                    plan={plan}
-                    interval={interval}
-                    label="Continue to secure checkout"
-                  />
-                </div>
-              )}
-
-              <div className="mt-6">
                 <button
-                  type="button"
-                  onClick={() => setStep("setup")}
-                  className={`${buttonSecondaryClass} text-sm`}
+                  type="submit"
+                  form={
+                    organizationId
+                      ? "onboarding-checkout-form"
+                      : "onboarding-org-form"
+                  }
+                  disabled={ctaPending || (!organizationId && !orgName.trim())}
+                  aria-busy={ctaPending}
+                  className={`${buttonPrimaryClass} w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-60`}
                 >
-                  ← Back to organization setup
+                  {ctaPending
+                    ? organizationId
+                      ? "Redirecting to secure checkout…"
+                      : "Creating organization…"
+                    : `Start 7-Day Free Trial — ${formatPlanPrice(priceCents)}/mo`}
                 </button>
-              </div>
+              ) : (
+                <button
+                  type="submit"
+                  form={
+                    organizationId
+                      ? "onboarding-checkout-form"
+                      : "onboarding-org-form"
+                  }
+                  disabled={ctaPending || (!organizationId && !orgName.trim())}
+                  aria-busy={ctaPending}
+                  className={`${buttonPrimaryClass} w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-60`}
+                >
+                  {ctaPending
+                    ? organizationId
+                      ? "Redirecting to secure checkout…"
+                      : "Creating organization…"
+                    : `Continue to secure checkout — ${formatPlanPrice(priceCents)}/yr`}
+                </button>
+              )}
+              {isTrialCheckout && !ctaPending && (
+                <p className="mt-3 text-center text-xs text-slate-500">
+                  Cancel anytime before your trial ends.
+                </p>
+              )}
+              {checkoutState.error && (
+                <p className="mt-2 text-center text-sm text-rose-600">
+                  {checkoutState.error}
+                </p>
+              )}
             </div>
-          )
-        )}
+          </div>
         </section>
       </div>
     </main>
