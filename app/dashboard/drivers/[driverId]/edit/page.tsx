@@ -9,7 +9,7 @@ import {
   type OperationsSearchParams,
 } from "../../../operations-page-data";
 import TruckShell from "../../../trucks/truck-shell";
-import { BackLink } from "../../../ui";
+import { BackLink, TrialReadOnlyNotice } from "../../../ui";
 
 type Props = {
   params: Promise<{ driverId: string }>;
@@ -48,16 +48,22 @@ async function EditDriverContent({ params, searchParams }: Props) {
           <p className="text-sm font-medium text-slate-500">Fleet operations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Edit {driver.name}</h1>
           <div className="mt-7">
-            <DriverForm
-              organizationId={context.organization.id}
-              driverId={driver.id}
-              initial={{
-                name: driver.name,
-                phone: driver.phone,
-                licenseNumber: driver.licenseNumber,
-                status: driver.status,
-              }}
-            />
+            {context.canMutate ? (
+              <DriverForm
+                organizationId={context.organization.id}
+                driverId={driver.id}
+                initial={{
+                  name: driver.name,
+                  phone: driver.phone,
+                  licenseNumber: driver.licenseNumber,
+                  status: driver.status,
+                }}
+              />
+            ) : (
+              <TrialReadOnlyNotice
+                billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+              />
+            )}
           </div>
         </section>
       </div>

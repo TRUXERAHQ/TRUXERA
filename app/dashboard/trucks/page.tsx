@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTrucksForOrganization } from "@/src/prisma/truck-data";
-import { canManageFleet, getTruckPageContext, type TruckPageSearchParams } from "./truck-page-data";
+import { getTruckPageContext, type TruckPageSearchParams } from "./truck-page-data";
 import TruckShell from "./truck-shell";
 import {
   Badge,
@@ -13,6 +13,7 @@ import {
   Notice,
   PageHeader,
   resourceStatusTone,
+  TrialReadOnlyNotice,
 } from "../ui";
 
 type Props = {
@@ -75,7 +76,6 @@ async function TrucksContent({ searchParams }: Props) {
   );
   if (!fleet) notFound();
 
-  const canManage = canManageFleet(context.membership.role);
   const assignmentsByTruckId = new Map<string, typeof fleet.assignments>();
   for (const assignment of fleet.assignments) {
     const assignments = assignmentsByTruckId.get(assignment.truckId) ?? [];
@@ -101,7 +101,7 @@ async function TrucksContent({ searchParams }: Props) {
             <Link href={archiveHref} className={buttonSecondaryClass}>
               {context.showArchived ? "Show active fleet" : "View archived"}
             </Link>
-            {canManage && (
+            {context.canMutate && (
               <Link href={addTruckHref} className={buttonPrimaryClass}>
                 Add Truck
               </Link>
@@ -109,6 +109,14 @@ async function TrucksContent({ searchParams }: Props) {
           </>
         }
       />
+
+      {context.trialReadOnly && (
+        <div className="mt-5">
+          <TrialReadOnlyNotice
+            billingHref={`/dashboard/billing?organizationId=${encodeURIComponent(context.organization.id)}`}
+          />
+        </div>
+      )}
 
       {context.showArchived && (
         <div className="mt-5">
@@ -133,7 +141,7 @@ async function TrucksContent({ searchParams }: Props) {
                 : "Add your organization's first truck to begin tracking fleet capacity and operational status."
             }
             action={
-              canManage && !context.showArchived ? (
+              context.canMutate && !context.showArchived ? (
                 <Link href={addTruckHref} className={buttonPrimaryClass}>
                   Add your first truck
                 </Link>
@@ -258,9 +266,11 @@ async function TrucksContent({ searchParams }: Props) {
         </section>
       )}
 
-      {!canManage && (
+      {!context.canMutate && (
         <p className="mt-6 text-xs text-slate-500">
-          Your organization role allows fleet viewing but not truck changes.
+          {context.trialReadOnly
+            ? "TRUXERA is in read-only mode during your free trial."
+            : "Your organization role allows fleet viewing but not truck changes."}
         </p>
       )}
     </TruckShell>

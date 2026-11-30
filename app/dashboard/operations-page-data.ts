@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { selectAccessibleOrganization } from "@/src/auth/tenant-policy";
 import { canManageFleet } from "@/src/trucks/truck-policy";
-import { checkOperationalAccess } from "@/src/billing/subscription-gate";
+import { getOperationalAccess } from "@/src/billing/subscription-gate";
 import {
   getMembershipForUserInOrganization,
   getOrganizationsForUser,
@@ -62,16 +62,15 @@ export async function getOperationsPageContext(
   // launched must hold a valid subscription or provider-managed trial to
   // reach operational surfaces. Account/billing/help surfaces opt out so
   // users can always reach plan selection and billing management.
-  if (!options?.subscriptionExempt) {
-    const allowed = await checkOperationalAccess({
-      organizationId: organization.id,
-      organizationCreatedAt: organization.createdAt,
-    });
-    if (!allowed) {
-      redirect(
-        `/dashboard/billing?organizationId=${encodeURIComponent(organization.id)}&gate=subscription`,
-      );
-    }
+  // canMutate is stricter: provider-managed trials are read-only.
+  const access = await getOperationalAccess({
+    organizationId: organization.id,
+    organizationCreatedAt: organization.createdAt,
+  });
+  if (!options?.subscriptionExempt && !access.allowed) {
+    redirect(
+      `/dashboard/billing?organizationId=${encodeURIComponent(organization.id)}&gate=subscription`,
+    );
   }
 
   return {
@@ -80,6 +79,8 @@ export async function getOperationsPageContext(
     organization,
     membership,
     canManage: canManageFleet(membership.role),
+    canMutate: canManageFleet(membership.role) && access.canMutate,
+    trialReadOnly: access.trialReadOnly,
     created: firstValue(searchParams.created) === "1",
     updated: firstValue(searchParams.updated) === "1",
     assigned: firstValue(searchParams.assigned) === "1",

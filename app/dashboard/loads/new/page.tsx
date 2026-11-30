@@ -7,7 +7,7 @@ import {
   type OperationsSearchParams,
 } from "../../operations-page-data";
 import TruckShell from "../../trucks/truck-shell";
-import { BackLink } from "../../ui";
+import { BackLink, TrialReadOnlyNotice } from "../../ui";
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
 
@@ -33,7 +33,15 @@ async function NewLoadContent({ searchParams }: Props) {
           <p className="text-sm font-medium text-slate-500">Fleet operations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Create load</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">Add a customer load and its delivery stops in one operation. Stops begin as Planned; ETA and risk are not inferred.</p>
-          <div className="mt-7"><LoadForm organizationId={context.organization.id} /></div>
+          <div className="mt-7">
+            {context.canMutate ? (
+              <LoadForm organizationId={context.organization.id} />
+            ) : (
+              <TrialReadOnlyNotice
+                billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+              />
+            )}
+          </div>
         </section>
       </div>
     </TruckShell>

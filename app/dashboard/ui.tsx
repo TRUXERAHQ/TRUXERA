@@ -286,6 +286,18 @@ export function Notice({
   );
 }
 
+export function TrialReadOnlyNotice({ billingHref }: { billingHref: string }) {
+  return (
+    <Notice tone="info">
+      Trial — Read-only. Explore TRUXERA&apos;s operational intelligence.{" "}
+      <Link href={billingHref} className="font-medium underline">
+        Activate a paid plan
+      </Link>{" "}
+      to execute operational changes.
+    </Notice>
+  );
+}
+
 export function BackLink({
   href,
   children,

@@ -452,6 +452,52 @@ export function organizationHasOperationalAccess(input: {
   return subscriptionGrantsOperationalAccess(input.subscription);
 }
 
+/**
+ * Mutation-level gate: page access and operational mutation rights are
+ * deliberately different. Provider-managed trials (Paddle/Stripe) grant
+ * read-only operational access — the organization can evaluate every
+ * intelligence surface but cannot execute dispatch/load/truck changes.
+ * ACTIVE grants mutations. Legacy internal trials (no providerKey) keep
+ * their pre-existing behavior. Grandfathered pre-cutoff organizations
+ * are unaffected.
+ */
+export type OperationalMutationDenial =
+  | "TRIAL_READ_ONLY"
+  | "NO_OPERATIONAL_ACCESS";
+
+export function operationalMutationDenial(input: {
+  createdAt: Date | string | null | undefined;
+  subscription: BillingSubscriptionRecord | null | undefined;
+}): OperationalMutationDenial | null {
+  const createdAt =
+    input.createdAt == null ? null : new Date(input.createdAt);
+  if (
+    createdAt &&
+    !Number.isNaN(createdAt.getTime()) &&
+    createdAt < SUBSCRIPTION_GATE_CUTOFF
+  ) {
+    return null;
+  }
+
+  const subscription = input.subscription;
+  if (!subscription) return "NO_OPERATIONAL_ACCESS";
+  if (subscription.status === "ACTIVE") return null;
+  if (subscription.status === "TRIAL") {
+    if (subscription.providerKey != null) return "TRIAL_READ_ONLY";
+    return resolveBillingState(subscription).trialExpired
+      ? "NO_OPERATIONAL_ACCESS"
+      : null;
+  }
+  return "NO_OPERATIONAL_ACCESS";
+}
+
+export function subscriptionAllowsOperationalMutations(input: {
+  createdAt: Date | string | null | undefined;
+  subscription: BillingSubscriptionRecord | null | undefined;
+}): boolean {
+  return operationalMutationDenial(input) === null;
+}
+
 /** User-safe plan-limit error messages (no internals, no provider detail). */
 export function vehicleLimitErrorMessage(
   planLabel: string,

@@ -9,7 +9,9 @@ import {
   isBillingPlanKey,
   isSubscriptionStatusKey,
   organizationHasOperationalAccess,
+  operationalMutationDenial,
   resolveBillingState,
+  subscriptionAllowsOperationalMutations,
   subscriptionGrantsOperationalAccess,
   resolveEffectivePlan,
   vehicleLimitErrorMessage,
@@ -447,4 +449,111 @@ test("subscription gate: legacy orgs are grandfathered, new orgs are not", () =>
     },
   });
   assert.equal(freshWithTrial, true);
+});
+
+test("operational mutations: ACTIVE allows, provider TRIAL is read-only", () => {
+  const postCutoff = new Date("2026-11-29T00:00:00Z");
+  const base = {
+    plan: "STARTER",
+    trialStartAt: null,
+    trialEndAt: null,
+    providerKey: "paddle",
+  };
+
+  assert.equal(
+    subscriptionAllowsOperationalMutations({
+      createdAt: postCutoff,
+      subscription: { ...base, status: "ACTIVE" },
+    }),
+    true,
+  );
+  assert.equal(
+    operationalMutationDenial({
+      createdAt: postCutoff,
+      subscription: { ...base, status: "TRIAL" },
+    }),
+    "TRIAL_READ_ONLY",
+  );
+  assert.equal(
+    subscriptionAllowsOperationalMutations({
+      createdAt: postCutoff,
+      subscription: { ...base, status: "TRIAL" },
+    }),
+    false,
+  );
+});
+
+test("operational mutations: CANCELED, PAUSED, and missing subscriptions deny", () => {
+  const postCutoff = new Date("2026-11-29T00:00:00Z");
+  const base = {
+    plan: "STARTER",
+    trialStartAt: null,
+    trialEndAt: null,
+    providerKey: "paddle",
+  };
+  for (const status of ["CANCELED", "PAUSED"]) {
+    assert.equal(
+      operationalMutationDenial({
+        createdAt: postCutoff,
+        subscription: { ...base, status },
+      }),
+      "NO_OPERATIONAL_ACCESS",
+    );
+  }
+  assert.equal(
+    operationalMutationDenial({
+      createdAt: postCutoff,
+      subscription: null,
+    }),
+    "NO_OPERATIONAL_ACCESS",
+  );
+});
+
+test("operational mutations: legacy internal trials keep prior behavior", () => {
+  const postCutoff = new Date("2026-11-29T00:00:00Z");
+  const internalTrial = {
+    plan: "TRIAL",
+    status: "TRIAL",
+    trialStartAt: new Date("2026-11-20T00:00:00Z"),
+    trialEndAt: new Date("2026-12-10T00:00:00Z"),
+    providerKey: null,
+  };
+  // Unexpired internal trial → mutations allowed (legacy behavior).
+  assert.equal(
+    operationalMutationDenial({
+      createdAt: postCutoff,
+      subscription: internalTrial,
+    }),
+    null,
+  );
+  // Expired internal trial → denied.
+  assert.equal(
+    operationalMutationDenial({
+      createdAt: postCutoff,
+      subscription: { ...internalTrial, trialEndAt: new Date("2026-11-21T00:00:00Z") },
+    }),
+    "NO_OPERATIONAL_ACCESS",
+  );
+});
+
+test("operational mutations: grandfathered pre-cutoff orgs are unaffected", () => {
+  const legacy = new Date("2026-11-01T00:00:00Z");
+  // Even a canceled subscription cannot block mutations for grandfathered orgs.
+  assert.equal(
+    operationalMutationDenial({
+      createdAt: legacy,
+      subscription: {
+        plan: "STARTER",
+        status: "CANCELED",
+        trialStartAt: null,
+        trialEndAt: null,
+        providerKey: "paddle",
+      },
+    }),
+    null,
+  );
+  assert.equal(
+    operationalMutationDenial({ createdAt: legacy, subscription: null }),
+    null,
+  );
 });

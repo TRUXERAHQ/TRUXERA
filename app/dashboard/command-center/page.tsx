@@ -619,10 +619,11 @@ async function CommandCenterContent({ searchParams }: Props) {
               </ol>
             )}
           </Panel>
-          {!context.canManage && (
+          {!context.canMutate && (
             <p className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500">
-              Your organization role allows operational viewing but not
-              assignment changes.
+              {context.trialReadOnly
+                ? "TRUXERA is in read-only mode during your free trial."
+                : "Your organization role allows operational viewing but not assignment changes."}
             </p>
           )}
         </aside>

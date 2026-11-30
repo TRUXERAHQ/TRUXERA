@@ -178,9 +178,11 @@ test("subscription gate is enforced server-side with billing exemptions", () => 
     new URL("../app/dashboard/operations-page-data.ts", import.meta.url),
     "utf8",
   );
-  assert.equal(pageData.includes("checkOperationalAccess"), true);
+  assert.equal(pageData.includes("getOperationalAccess"), true);
   assert.equal(pageData.includes("subscriptionExempt"), true);
   assert.equal(pageData.includes("gate=subscription"), true);
+  assert.equal(pageData.includes("canMutate"), true);
+  assert.equal(pageData.includes("trialReadOnly"), true);
 
   const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.equal(home.includes("checkOperationalAccess"), true);
@@ -191,4 +193,93 @@ test("subscription gate is enforced server-side with billing exemptions", () => 
     "utf8",
   );
   assert.equal(billing.includes("subscriptionExempt: true"), true);
+});
+
+test("operational mutations are gated at the data layer, not just pages", () => {
+  const operationsData = readFileSync(
+    new URL("../src/prisma/operations-data.ts", import.meta.url),
+    "utf8",
+  );
+  // Every write path funnels through authorizeWrite, which now checks
+  // the subscription-derived mutation denial inside the transaction.
+  assert.equal(operationsData.includes("operationalMutationDenial"), true);
+  assert.equal(operationsData.includes("operationalMutationErrorMessage"), true);
+  assert.equal(
+    operationsData.split("authorizeWrite(tx, userId, organizationId)").length - 1,
+    7,
+  );
+
+  const truckData = readFileSync(
+    new URL("../src/prisma/truck-data.ts", import.meta.url),
+    "utf8",
+  );
+  // All three truck write paths share the subscriptionWriteDenial helper.
+  assert.equal(truckData.includes("subscriptionWriteDenial"), true);
+  assert.equal(
+    truckData.split("await subscriptionWriteDenial(tx, organization)").length - 1,
+    3,
+  );
+});
+
+test("trial read-only denial is distinguishable from other failures", () => {
+  const gate = readFileSync(
+    new URL("../src/billing/subscription-gate.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(gate.includes("TRIAL_READ_ONLY"), true);
+  assert.equal(
+    gate.includes("read-only mode during your free trial"),
+    true,
+  );
+  assert.equal(gate.includes("getOperationalAccess"), true);
+  assert.equal(gate.includes("trialReadOnly"), true);
+});
+
+test("integrations remain available during trial (no mutation gate)", () => {
+  const integrationData = readFileSync(
+    new URL("../src/prisma/integration-data.ts", import.meta.url),
+    "utf8",
+  );
+  // Integration connect/sync/ingest paths are configuration and
+  // data-ingestion — they must NOT be classified as operational
+  // mutations and therefore carry no subscription mutation gate.
+  assert.equal(integrationData.includes("operationalMutationDenial"), false);
+  assert.equal(integrationData.includes("subscription-gate"), false);
+
+  // Provider connectors only read (GET) for data sync; the sole POST is
+  // the OAuth token exchange, never an operational write-back.
+  const samsara = readFileSync(
+    new URL("../src/integrations/connectors/samsara.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(samsara.includes('method: "POST"'), false);
+  assert.equal(samsara.includes('method: "PUT"'), false);
+  assert.equal(samsara.includes('method: "PATCH"'), false);
+  assert.equal(samsara.includes('method: "DELETE"'), false);
+
+  const mcleod = readFileSync(
+    new URL("../src/integrations/connectors/mcleod-track-and-trace.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(mcleod.includes('method: "POST"'), false);
+  assert.equal(mcleod.includes('method: "PUT"'), false);
+  assert.equal(mcleod.includes('method: "PATCH"'), false);
+  assert.equal(mcleod.includes('method: "DELETE"'), false);
+});
+
+test("trial read-only UI keeps capabilities visible with notice", () => {
+  const ui = readFileSync(
+    new URL("../app/dashboard/ui.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(ui.includes("TrialReadOnlyNotice"), true);
+  assert.equal(ui.includes("Trial — Read-only"), true);
+  assert.equal(ui.includes("Activate a paid plan"), true);
+
+  const dispatch = readFileSync(
+    new URL("../app/dashboard/dispatch/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(dispatch.includes("context.canMutate"), true);
+  assert.equal(dispatch.includes("TrialReadOnlyNotice"), true);
 });

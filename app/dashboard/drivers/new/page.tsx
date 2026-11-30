@@ -7,7 +7,7 @@ import {
   type OperationsSearchParams,
 } from "../../operations-page-data";
 import TruckShell from "../../trucks/truck-shell";
-import { BackLink } from "../../ui";
+import { BackLink, TrialReadOnlyNotice } from "../../ui";
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
 
@@ -33,7 +33,15 @@ async function NewDriverContent({ searchParams }: Props) {
           <p className="text-sm font-medium text-slate-500">Fleet operations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Add driver</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">Enter the driver details supported by this organization’s records.</p>
-          <div className="mt-7"><DriverForm organizationId={context.organization.id} /></div>
+          <div className="mt-7">
+            {context.canMutate ? (
+              <DriverForm organizationId={context.organization.id} />
+            ) : (
+              <TrialReadOnlyNotice
+                billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+              />
+            )}
+          </div>
         </section>
       </div>
     </TruckShell>

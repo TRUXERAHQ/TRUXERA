@@ -17,6 +17,7 @@ import {
   Notice,
   PageHeader,
   resourceStatusTone,
+  TrialReadOnlyNotice,
 } from "../ui";
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
@@ -47,13 +48,21 @@ async function DriversContent({ searchParams }: Props) {
         title="Drivers"
         description="Maintain driver records and operational status."
         actions={
-          context.canManage ? (
+          context.canMutate ? (
             <Link href={addHref} className={buttonPrimaryClass}>
               Add driver
             </Link>
           ) : undefined
         }
       />
+
+      {context.trialReadOnly && (
+        <div className="mt-5">
+          <TrialReadOnlyNotice
+            billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+          />
+        </div>
+      )}
 
       {context.created && (
         <div className="mt-5">
@@ -67,7 +76,7 @@ async function DriversContent({ searchParams }: Props) {
             title="No drivers yet"
             description="Add a driver before creating dispatch assignments."
             action={
-              context.canManage ? (
+              context.canMutate ? (
                 <Link href={addHref} className={buttonPrimaryClass}>
                   Add your first driver
                 </Link>
@@ -115,7 +124,7 @@ async function DriversContent({ searchParams }: Props) {
         </section>
       )}
 
-      {!context.canManage && <p className="mt-6 text-xs text-slate-500">Your organization role allows driver viewing but not changes.</p>}
+      {!context.canMutate && <p className="mt-6 text-xs text-slate-500">{context.trialReadOnly ? "TRUXERA is in read-only mode during your free trial." : "Your organization role allows driver viewing but not changes."}</p>}
     </TruckShell>
   );
 }

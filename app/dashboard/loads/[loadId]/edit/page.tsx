@@ -9,7 +9,7 @@ import {
 } from "../../../operations-page-data";
 import { LoadEditForm } from "../../load-form";
 import TruckShell from "../../../trucks/truck-shell";
-import { BackLink } from "../../../ui";
+import { BackLink, TrialReadOnlyNotice } from "../../../ui";
 
 type Props = {
   params: Promise<{ loadId: string }>;
@@ -56,12 +56,18 @@ async function EditLoadContent({ params, searchParams }: Props) {
             stops or dispatch-critical fields.
           </p>
           <div className="mt-7">
-            <LoadEditForm
-              organizationId={context.organization.id}
-              loadId={details.load.id}
-              customerName={details.load.customerName}
-              cargoDescription={details.load.cargoDescription}
-            />
+            {context.canMutate ? (
+              <LoadEditForm
+                organizationId={context.organization.id}
+                loadId={details.load.id}
+                customerName={details.load.customerName}
+                cargoDescription={details.load.cargoDescription}
+              />
+            ) : (
+              <TrialReadOnlyNotice
+                billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+              />
+            )}
           </div>
         </section>
       </div>

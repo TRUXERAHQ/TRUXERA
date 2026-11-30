@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { canManageFleet, getTruckPageContext, type TruckPageSearchParams } from "../truck-page-data";
 import TruckForm from "../truck-form";
 import TruckShell from "../truck-shell";
-import { BackLink } from "../../ui";
+import { BackLink, TrialReadOnlyNotice } from "../../ui";
 
 type Props = {
   searchParams: Promise<TruckPageSearchParams>;
@@ -46,7 +46,13 @@ async function NewTruckContent({ searchParams }: Props) {
             numbers must be unique within this organization.
           </p>
           <div className="mt-7">
-            <TruckForm organizationId={context.organization.id} />
+            {context.canMutate ? (
+              <TruckForm organizationId={context.organization.id} />
+            ) : (
+              <TrialReadOnlyNotice
+                billingHref={`/dashboard/billing?organizationId=${encodeURIComponent(context.organization.id)}`}
+              />
+            )}
           </div>
         </section>
       </div>

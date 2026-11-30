@@ -22,6 +22,7 @@ import {
   PageHeader,
   riskTone,
   statusTone,
+  TrialReadOnlyNotice,
 } from "../ui";
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
@@ -40,6 +41,9 @@ export default function DispatchPage({ searchParams }: Props) {
 
 async function DispatchContent({ searchParams }: Props) {
   const context = await getOperationsPageContext(await searchParams);
+  const readOnlyMessage = context.trialReadOnly
+    ? "TRUXERA is in read-only mode during your free trial. Activate a paid plan to make operational changes."
+    : "Your role allows dispatch viewing only.";
   const board = await getDispatchBoardForOrganization(
     context.userId,
     context.organization.id,
@@ -133,6 +137,14 @@ async function DispatchContent({ searchParams }: Props) {
         description="Assign planned deliveries and review deterministic, dispatcher-approved alternatives for active assignments. Changes are retained in history."
       />
 
+      {context.trialReadOnly && (
+        <div className="mt-5">
+          <TrialReadOnlyNotice
+            billingHref={`/dashboard/billing?${organizationQuery(context.organization.id)}`}
+          />
+        </div>
+      )}
+
       {(context.assigned || context.ended || context.reassigned) && (
         <div className="mt-5">
           <Notice tone="success">
@@ -158,7 +170,7 @@ async function DispatchContent({ searchParams }: Props) {
             title="No deliveries to dispatch"
             description="Create a load with one or more delivery stops first."
             action={
-              context.canManage ? (
+              context.canMutate ? (
                 <Link
                   href={`/dashboard/loads/new?${organizationQuery(context.organization.id)}`}
                   className={buttonPrimaryClass}
@@ -254,7 +266,7 @@ async function DispatchContent({ searchParams }: Props) {
                         <Badge tone="neutral">Driver {formatLabel(assignment.driver.status)}</Badge>
                       </div>
                       <p className="mt-1.5 text-sm leading-6 text-slate-500">Assigned {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: context.organization.timezone }).format(assignment.assignedAt)}</p>
-                      {context.canManage && <EndAssignmentForm organizationId={context.organization.id} assignmentId={assignment.id} />}
+                      {context.canMutate && <EndAssignmentForm organizationId={context.organization.id} assignmentId={assignment.id} />}
                       {risk &&
                         ["ASSIGNED", "PICKED_UP", "IN_TRANSIT"].includes(
                           delivery.status,
@@ -294,7 +306,7 @@ async function DispatchContent({ searchParams }: Props) {
                                 .
                               </p>
                               {recommendation ? (
-                                context.canManage ? (
+                                context.canMutate ? (
                                   <ReassignDeliveryForm
                                     key={assignment.id}
                                     organizationId={context.organization.id}
@@ -309,7 +321,7 @@ async function DispatchContent({ searchParams }: Props) {
                                   />
                                 ) : (
                                   <p className="mt-3 text-sm leading-6 text-slate-500">
-                                    Your role allows dispatch viewing only.
+                                    {readOnlyMessage}
                                   </p>
                                 )
                               ) : risk.intervention
@@ -373,7 +385,7 @@ async function DispatchContent({ searchParams }: Props) {
                 </div>
 
                 <div className="self-start rounded-lg border border-slate-200 bg-slate-50 p-4">
-                  {context.canManage && canAssign ? (
+                  {context.canMutate && canAssign ? (
                     <div>
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         New assignment
@@ -386,9 +398,9 @@ async function DispatchContent({ searchParams }: Props) {
                       />
                     </div>
                   ) : assignment ? (
-                    !context.canManage && <p className="text-sm text-slate-500">Your role allows dispatch viewing only.</p>
+                    !context.canMutate && <p className="text-sm text-slate-500">{readOnlyMessage}</p>
                   ) : (
-                    <p className="text-sm text-slate-500">{context.canManage ? "No assignment can be made for this delivery status." : "Your role allows dispatch viewing only."}</p>
+                    <p className="text-sm text-slate-500">{context.canMutate ? "No assignment can be made for this delivery status." : readOnlyMessage}</p>
                   )}
                 </div>
               </article>
@@ -424,7 +436,7 @@ async function DispatchContent({ searchParams }: Props) {
         )}
       </section>
 
-      {!context.canManage && <p className="mt-6 text-sm leading-6 text-slate-500">Your organization role allows dispatch viewing but not assignment changes.</p>}
+      {!context.canMutate && <p className="mt-6 text-sm leading-6 text-slate-500">{readOnlyMessage}</p>}
     </TruckShell>
   );
 }

@@ -6,6 +6,11 @@ import {
   isAccountWritable,
 } from "@/src/account/account-status";
 import { assertVehicleSlotAvailable } from "./billing-entitlements";
+import { operationalMutationErrorMessage } from "@/src/billing/subscription-gate";
+import {
+  operationalMutationDenial,
+  type BillingSubscriptionRecord,
+} from "@/src/billing/billing";
 import type { TruckInput } from "@/src/trucks/truck-validation";
 
 type MutationResult<T = undefined> =
@@ -16,6 +21,28 @@ function hasDelivery<T extends { delivery: unknown }>(
   assignment: T,
 ): assignment is T & { delivery: NonNullable<T["delivery"]> } {
   return assignment.delivery !== null;
+}
+
+type WriteTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Action-level subscription gate for fleet mutations. Page gating alone
+ * is not sufficient — provider-managed trials are read-only and
+ * canceled/paused/unsubscribed post-cutoff orgs must not mutate via
+ * direct server-action invocation.
+ */
+async function subscriptionWriteDenial(
+  tx: WriteTransaction,
+  organization: { id: string; createdAt: Date | string },
+): Promise<string | null> {
+  const subscription = (await tx.orm.public.BillingSubscription.where({
+    organizationId: organization.id,
+  }).first()) as BillingSubscriptionRecord | null;
+  const denial = operationalMutationDenial({
+    createdAt: organization.createdAt,
+    subscription,
+  });
+  return denial ? operationalMutationErrorMessage(denial) : null;
 }
 
 async function authorize(
@@ -129,6 +156,9 @@ export async function createTruckForUser(
       return { ok: false, error: ACCOUNT_SUSPENDED_ERROR };
     }
 
+    const subscriptionError = await subscriptionWriteDenial(tx, organization);
+    if (subscriptionError) return { ok: false, error: subscriptionError };
+
     const vehicleGate = await assertVehicleSlotAvailable(tx, organizationId);
     if (!vehicleGate.ok) return { ok: false, error: vehicleGate.error };
 
@@ -187,6 +217,9 @@ export async function updateTruckForUser(
     if (!isAccountWritable(organization.status)) {
       return { ok: false, error: ACCOUNT_SUSPENDED_ERROR };
     }
+
+    const subscriptionError = await subscriptionWriteDenial(tx, organization);
+    if (subscriptionError) return { ok: false, error: subscriptionError };
 
     const truck = await tx.orm.public.Truck.where({
       id: truckId,
@@ -254,6 +287,9 @@ export async function setTruckDeactivatedForUser(
     if (!isAccountWritable(organization.status)) {
       return { ok: false, error: ACCOUNT_SUSPENDED_ERROR };
     }
+
+    const subscriptionError = await subscriptionWriteDenial(tx, organization);
+    if (subscriptionError) return { ok: false, error: subscriptionError };
 
     const truck = await tx.orm.public.Truck.where({
       id: truckId,

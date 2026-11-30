@@ -33,6 +33,11 @@ import {
   ACCOUNT_SUSPENDED_ERROR,
   isAccountWritable,
 } from "@/src/account/account-status";
+import { operationalMutationErrorMessage } from "@/src/billing/subscription-gate";
+import {
+  operationalMutationDenial,
+  type BillingSubscriptionRecord,
+} from "@/src/billing/billing";
 
 type AuthorizationFailure = { ok: false; error: string };
 
@@ -79,6 +84,21 @@ async function authorizeWrite(
   }
   if (!isAccountWritable(organization.status)) {
     return { ok: false, error: ACCOUNT_SUSPENDED_ERROR };
+  }
+
+  // Action-level subscription gate: page gating alone is not sufficient —
+  // server actions must independently reject mutations when the org's
+  // subscription does not allow them (provider trial = read-only;
+  // canceled/paused/none = no operational access for post-cutoff orgs).
+  const subscription = await tx.orm.public.BillingSubscription.where({
+    organizationId,
+  }).first();
+  const denial = operationalMutationDenial({
+    createdAt: organization.createdAt,
+    subscription: subscription as BillingSubscriptionRecord | null,
+  });
+  if (denial) {
+    return { ok: false, error: operationalMutationErrorMessage(denial) };
   }
 
   return null;
