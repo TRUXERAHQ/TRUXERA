@@ -4,6 +4,7 @@ import { signOutUser } from "@/app/auth-actions";
 import type { Models } from "@/src/prisma/contract";
 import { buttonSecondaryClass } from "../ui";
 import DashboardNav from "../dashboard-nav";
+import RememberOrganization from "../remember-organization";
 
 export type ActiveSection =
   | "dashboard"
@@ -44,6 +45,7 @@ export default function TruckShell({
 
   return (
     <main className="min-h-screen bg-background text-[var(--text)]">
+      <RememberOrganization organizationId={organization.id} />
       <header className="sticky top-0 z-20 border-b border-[var(--header-border)] bg-[var(--header-bg)] backdrop-blur">
         <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
           <div className="flex h-12 items-center justify-between gap-3 xl:h-14 xl:gap-4">

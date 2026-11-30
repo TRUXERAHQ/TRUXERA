@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -313,9 +314,16 @@ async function Dashboard({ searchParams }: HomeProps) {
   if (!session?.user?.id) redirect("/login");
 
   const { organizationId } = await searchParams;
-  const requestedOrganizationId = Array.isArray(organizationId)
+  const paramOrganizationId = Array.isArray(organizationId)
     ? organizationId[0]
     : organizationId;
+  // Fall back to the last-viewed organization cookie so reloads (e.g.
+  // after a theme toggle) restore the selected team instead of the first.
+  const cookieStore = await cookies();
+  const requestedOrganizationId =
+    paramOrganizationId ||
+    cookieStore.get("truxera-organization")?.value ||
+    undefined;
   const data = await getDashboardData(
     session.user.id,
     requestedOrganizationId,
