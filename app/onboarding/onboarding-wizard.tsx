@@ -102,12 +102,12 @@ function ProgressSteps({ current }: { current: WizardStep }) {
                 {done ? "✓" : index + 1}
               </span>
               <span
-                className={`text-xs font-medium sm:text-sm ${
+                className={`text-xs sm:text-sm ${
                   active
-                    ? "text-slate-900"
+                    ? "font-semibold text-slate-900"
                     : done
-                      ? "text-emerald-700"
-                      : "text-slate-400"
+                      ? "font-medium text-emerald-700"
+                      : "font-medium text-slate-400"
                 }`}
               >
                 {step.label}
@@ -151,10 +151,10 @@ function PlanCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`relative flex w-full flex-col rounded-xl border p-3 text-left transition-colors ${
+      className={`relative flex w-full flex-col rounded-xl border p-3 text-left transition-all ${
         selected
-          ? "border-indigo-500 bg-indigo-50/60"
-          : "border-slate-200 bg-white hover:border-indigo-200"
+          ? "border-indigo-600 bg-indigo-50/70 shadow-sm ring-1 ring-indigo-600/20"
+          : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
       }`}
     >
       {isRecommended && (
@@ -182,7 +182,7 @@ function PlanCard({
           {selected && <span className="h-2 w-2 rounded-full bg-white" />}
         </span>
       </div>
-      <p className="mt-1.5 text-lg font-semibold tracking-tight text-slate-900">
+      <p className="mt-1.5 text-xl font-bold tracking-tight text-slate-900">
         {formatPlanPrice(cents)}
         <span className="ml-1 text-xs font-normal text-slate-500">{suffix}</span>
       </p>
@@ -312,13 +312,13 @@ export default function OnboardingWizard() {
 
         {/* Right — large white onboarding card: setup + plan + trial CTA */}
         <section
-          className={`w-full self-center rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 lg:flex-1 lg:min-w-0 ${
+          className={`w-full self-center rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.05] ring-1 ring-slate-900/[0.02] lg:flex-1 lg:min-w-0 ${
             compact ? "p-4" : "p-4 sm:p-6"
           }`}
         >
           <ProgressSteps current="setup" />
 
-          <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Set Up Your Fleet
           </h1>
           {!compact && (
@@ -393,7 +393,7 @@ export default function OnboardingWizard() {
 
           {/* Choose your plan — same screen, per approved composition */}
           <div className={`border-t border-slate-100 ${compact ? "mt-3 pt-2" : "mt-4 pt-3"}`}>
-            <h2 className="text-base font-bold tracking-tight sm:text-lg">
+            <h2 className="text-base font-semibold tracking-tight text-slate-900 sm:text-lg">
               Choose Your Plan
             </h2>
             {!compact && (
@@ -439,8 +439,8 @@ export default function OnboardingWizard() {
             </div>
 
             {isTrialCheckout ? (
-              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5">
-                <p className="text-[13px] font-semibold text-slate-900">
+              <div className="mt-3 rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3">
+                <p className="text-sm font-semibold text-slate-900">
                   7-day free trial · Card required · $0 charged today
                 </p>
                 {!compact && (
@@ -480,7 +480,7 @@ export default function OnboardingWizard() {
                   }
                   disabled={ctaPending || (!organizationId && !orgName.trim())}
                   aria-busy={ctaPending}
-                  className={`${buttonPrimaryClass} w-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
+                  className={`${buttonPrimaryClass} w-full py-2.5 text-sm font-semibold shadow-md shadow-indigo-600/20 disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {ctaPending
                     ? organizationId
@@ -498,7 +498,7 @@ export default function OnboardingWizard() {
                   }
                   disabled={ctaPending || (!organizationId && !orgName.trim())}
                   aria-busy={ctaPending}
-                  className={`${buttonPrimaryClass} w-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
+                  className={`${buttonPrimaryClass} w-full py-2.5 text-sm font-semibold shadow-md shadow-indigo-600/20 disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {ctaPending
                     ? organizationId
