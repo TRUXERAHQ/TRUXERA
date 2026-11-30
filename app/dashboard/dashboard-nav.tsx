@@ -447,17 +447,17 @@ function DashboardNav({
     },
     {
       kind: "link",
-      id: "notifications",
-      label: "Notifications",
-      icon: "bell",
-      href: href("/dashboard/notifications"),
-    },
-    {
-      kind: "link",
       id: "account",
       label: "Account",
       icon: "account",
       href: href("/dashboard/account"),
+    },
+    {
+      kind: "link",
+      id: "notifications",
+      label: "Notifications",
+      icon: "bell",
+      href: href("/dashboard/notifications"),
     },
   ];
 
