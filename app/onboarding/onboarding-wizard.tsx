@@ -17,7 +17,6 @@ import {
   inputClass,
   labelClass,
 } from "../dashboard/ui";
-import { TruckLineArt } from "../truck-line-art";
 import { createOrganizationAction } from "../organization-actions";
 import type { OrganizationActionState } from "@/src/auth/action-state";
 import {
@@ -268,15 +267,14 @@ export default function OnboardingWizard() {
       </header>
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12 lg:py-14">
-        {/* Left hero — truck/fleet visual */}
-        <div className="hidden flex-col items-center justify-center text-center lg:flex">
-          <p className="max-w-md text-2xl font-bold leading-tight text-slate-900">
-            AI-Powered Intelligent Fleet Operations &amp; Recovery Platform
-          </p>
-          <p className="mt-3 text-sm leading-6 text-slate-500">
-            Detect Risk. Predict Disruption. Recommend Recovery. Measure Impact.
-          </p>
-          <TruckLineArt tall className="mt-8 h-auto w-full max-w-xl" />
+        {/* Left hero — approved truck/road/mountain scene (reference mockup) */}
+        <div className="hidden lg:block">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/onboarding-hero.jpg"
+            alt="Blue reefer truck on an open road toward mountains at sunset"
+            className="h-auto w-full rounded-2xl"
+          />
         </div>
 
         {/* Right — white onboarding panel */}
