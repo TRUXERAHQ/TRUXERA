@@ -1,6 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   BILLING_PLANS,
   type BillingInterval,
@@ -25,6 +31,20 @@ import {
 } from "../dashboard/settings/billing-actions";
 
 type WizardStep = "setup" | "plan";
+
+const SHORT_VIEWPORT_QUERY = "(max-height: 800px)";
+
+function useShortViewport() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const media = window.matchMedia(SHORT_VIEWPORT_QUERY);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(SHORT_VIEWPORT_QUERY).matches,
+    () => false,
+  );
+}
 
 const ONBOARDING_PLANS: BillingPlanKey[] = ["STARTER", "PROFESSIONAL"];
 
@@ -54,7 +74,7 @@ function ProgressSteps({ current }: { current: WizardStep }) {
   const currentIndex = current === "setup" ? 0 : 1;
 
   return (
-    <ol className="mb-8 flex items-center gap-2 sm:gap-3" aria-label="Onboarding progress">
+    <ol className="flex items-center gap-2 sm:gap-3" aria-label="Onboarding progress">
       {steps.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;
@@ -131,7 +151,7 @@ function PlanCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`relative flex w-full flex-col rounded-xl border p-5 text-left transition-colors ${
+      className={`relative flex w-full flex-col rounded-xl border p-3 text-left transition-colors ${
         selected
           ? "border-indigo-500 bg-indigo-50/60"
           : "border-slate-200 bg-white hover:border-indigo-200"
@@ -144,11 +164,11 @@ function PlanCard({
       )}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold tracking-tight text-slate-900">
+          <h3 className="text-sm font-semibold tracking-tight text-slate-900">
             {plan.label}
           </h3>
           {interval === "MONTHLY" && (
-            <span className="mt-1 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+            <span className="mt-0.5 inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
               7-day free trial
             </span>
           )}
@@ -162,15 +182,15 @@ function PlanCard({
           {selected && <span className="h-2 w-2 rounded-full bg-white" />}
         </span>
       </div>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
+      <p className="mt-1.5 text-lg font-semibold tracking-tight text-slate-900">
         {formatPlanPrice(cents)}
-        <span className="ml-1 text-sm font-normal text-slate-500">{suffix}</span>
+        <span className="ml-1 text-xs font-normal text-slate-500">{suffix}</span>
       </p>
-      <ul className="mt-3 flex-1 space-y-1.5">
+      <ul className="mt-1.5 flex-1 space-y-1">
         {bullets.map((feature) => (
           <li
             key={feature}
-            className="flex items-start gap-2 text-sm leading-5 text-slate-600"
+            className="flex items-start gap-1.5 text-[12px] leading-4 text-slate-600"
           >
             <span className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true">
               ✓
@@ -197,6 +217,24 @@ export default function OnboardingWizard() {
     CheckoutActionState,
     FormData
   >(startBillingCheckoutAction, {});
+  const compact = useShortViewport();
+  const heroRef = useRef<HTMLDivElement | null>(null);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep the hero panel at the hero image's exact aspect ratio for the
+  // current row height so the truck/trailer/headline are never cropped.
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof ResizeObserver === "undefined") return;
+    const syncHeroWidth = () => {
+      const height = hero.offsetHeight;
+      if (height > 0) hero.style.width = `${height * (480 / 948)}px`;
+    };
+    syncHeroWidth();
+    const observer = new ResizeObserver(syncHeroWidth);
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
   const orgFormRef = useRef<HTMLFormElement>(null);
   const checkoutFormRef = useRef<HTMLFormElement>(null);
   const autoCheckoutArmed = useRef(false);
@@ -241,20 +279,29 @@ export default function OnboardingWizard() {
   return (
     <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       {/* Dark navy TRUXERA header */}
-      <header className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-950 px-6 py-4 text-white sm:px-10">
+      <header className="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-950 px-6 py-3 text-white sm:px-10">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between">
           <p className="text-sm font-bold uppercase tracking-[0.3em] text-indigo-200">
             TRUXERA
           </p>
-          <p className="hidden text-[11px] font-medium uppercase tracking-wider text-indigo-200/80 sm:block">
+          <p className="text-sm font-bold uppercase tracking-[0.25em] text-indigo-200">
             Fleet Intelligence
           </p>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1440px] flex-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)] lg:items-stretch lg:gap-10 lg:py-10">
-        {/* Left hero — approved truck/road/mountain scene (reference mockup) */}
-        <div className="relative hidden overflow-hidden rounded-2xl lg:block">
+      <div
+        ref={rowRef}
+        className="mx-auto grid w-full max-w-[1440px] flex-1 gap-5 px-4 py-4 sm:px-6 lg:flex lg:items-stretch lg:gap-6 lg:py-5"
+      >
+        {/* Left hero — approved truck/road/mountain scene (reference mockup).
+            JS locks the width to the image's native aspect (480/948) of the
+            stretched row height so object-cover never crops the truck,
+            trailer, or baked headline at any viewport size. */}
+        <div
+          ref={heroRef}
+          className="relative hidden overflow-hidden rounded-2xl lg:block lg:w-[28%] lg:flex-none"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/onboarding-hero.jpg"
@@ -264,24 +311,30 @@ export default function OnboardingWizard() {
         </div>
 
         {/* Right — large white onboarding card: setup + plan + trial CTA */}
-        <section className="w-full self-center rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-10">
+        <section
+          className={`w-full self-center rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/60 lg:flex-1 lg:min-w-0 ${
+            compact ? "p-4" : "p-4 sm:p-6"
+          }`}
+        >
           <ProgressSteps current="setup" />
 
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
             Set Up Your Fleet
           </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
-            Create your organization to get started with TRUXERA&apos;s
-            intelligent fleet operations platform.
-          </p>
+          {!compact && (
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              Create your organization to get started with TRUXERA&apos;s
+              intelligent fleet operations platform.
+            </p>
+          )}
 
           <form
             id="onboarding-org-form"
             ref={orgFormRef}
             action={orgAction}
-            className="mt-6 grid gap-5 sm:grid-cols-2"
+            className="mt-3 grid gap-3 sm:grid-cols-2"
           >
-            <div className="sm:col-span-2">
+            <div>
               <label htmlFor="organization-name" className={labelClass}>
                 Organization name
               </label>
@@ -330,30 +383,34 @@ export default function OnboardingWizard() {
                   </option>
                 ))}
               </select>
-              <p className="mt-1.5 text-xs text-slate-400">
-                Helps us suggest the right plan — you can change it any time.
-              </p>
+              {!compact && (
+                <p className="mt-1 text-[11px] leading-4 text-slate-400">
+                  Helps us suggest the right plan — you can change it any time.
+                </p>
+              )}
             </div>
           </form>
 
           {/* Choose your plan — same screen, per approved composition */}
-          <div className="mt-8 border-t border-slate-100 pt-7">
-            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+          <div className={`border-t border-slate-100 ${compact ? "mt-3 pt-2" : "mt-4 pt-3"}`}>
+            <h2 className="text-base font-bold tracking-tight sm:text-lg">
               Choose Your Plan
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {orgName || "Your organization"} — pick the plan that fits your
-              fleet. You can change it later.
-            </p>
+            {!compact && (
+              <p className="mt-0.5 text-[13px] text-slate-600">
+                {orgName || "Your organization"} — pick the plan that fits your
+                fleet. You can change it later.
+              </p>
+            )}
 
-            <div className="mt-5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1">
+            <div className="mt-2.5 inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
               {(["MONTHLY", "ANNUAL"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => setInterval(value)}
                   aria-pressed={interval === value}
-                  className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
+                  className={`rounded-md px-3.5 py-1 text-[13px] font-medium transition-colors ${
                     interval === value
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-500 hover:text-slate-700"
@@ -369,7 +426,7 @@ export default function OnboardingWizard() {
               ))}
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
               {ONBOARDING_PLANS.map((planKey) => (
                 <PlanCard
                   key={planKey}
@@ -382,18 +439,20 @@ export default function OnboardingWizard() {
             </div>
 
             {isTrialCheckout ? (
-              <div className="mt-7 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-                <p className="text-sm font-semibold text-slate-900">
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5">
+                <p className="text-[13px] font-semibold text-slate-900">
                   7-day free trial · Card required · $0 charged today
                 </p>
-                <p className="mt-1.5 text-sm leading-6 text-slate-600">
-                  Your payment method is collected securely. You won&apos;t be
-                  charged during your trial. If you don&apos;t cancel before
-                  the trial ends, your selected plan will begin automatically.
-                </p>
+                {!compact && (
+                  <p className="mt-0.5 text-[13px] leading-[18px] text-slate-600">
+                    Your payment method is collected securely. You won&apos;t be
+                    charged during your trial. If you don&apos;t cancel before
+                    the trial ends, your selected plan will begin automatically.
+                  </p>
+                )}
               </div>
             ) : (
-              <p className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+              <p className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[13px] leading-[18px] text-slate-600">
                 Secure checkout powered by Paddle. You&apos;ll confirm payment
                 details before your subscription begins.
               </p>
@@ -410,7 +469,7 @@ export default function OnboardingWizard() {
               <input type="hidden" name="interval" value={interval} />
             </form>
 
-            <div className="mt-5">
+            <div className="mt-3">
               {isTrialCheckout ? (
                 <button
                   type="submit"
@@ -421,7 +480,7 @@ export default function OnboardingWizard() {
                   }
                   disabled={ctaPending || (!organizationId && !orgName.trim())}
                   aria-busy={ctaPending}
-                  className={`${buttonPrimaryClass} w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-60`}
+                  className={`${buttonPrimaryClass} w-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {ctaPending
                     ? organizationId
@@ -439,7 +498,7 @@ export default function OnboardingWizard() {
                   }
                   disabled={ctaPending || (!organizationId && !orgName.trim())}
                   aria-busy={ctaPending}
-                  className={`${buttonPrimaryClass} w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-60`}
+                  className={`${buttonPrimaryClass} w-full py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {ctaPending
                     ? organizationId
@@ -449,7 +508,7 @@ export default function OnboardingWizard() {
                 </button>
               )}
               {isTrialCheckout && !ctaPending && (
-                <p className="mt-3 text-center text-xs text-slate-500">
+                <p className="mt-1.5 text-center text-xs text-slate-500">
                   Cancel anytime before your trial ends.
                 </p>
               )}
