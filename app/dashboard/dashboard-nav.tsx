@@ -255,6 +255,7 @@ function DashboardNav({
   const [activeTheme, setActiveTheme] = useState<string | null>(null);
   const [controlsTarget, setControlsTarget] = useState<HTMLElement | null>(null);
   const [stripTarget, setStripTarget] = useState<HTMLElement | null>(null);
+  const [themeToggleTarget, setThemeToggleTarget] = useState<HTMLElement | null>(null);
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -262,6 +263,7 @@ function DashboardNav({
     setActiveTheme(document.documentElement.dataset.theme || "light");
     setControlsTarget(document.getElementById("truxera-mobile-controls"));
     setStripTarget(document.getElementById("truxera-mobile-navstrip"));
+    setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
   }, []);
 
   // Single theme toggle for the mobile header. Uses the same
@@ -647,6 +649,17 @@ function DashboardNav({
         controlsTarget &&
         createPortal(
           <div className="flex items-center gap-2 xl:hidden">
+            <button
+              type="button"
+              aria-label={
+                isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
+              }
+              title={isDarkTheme ? "Light theme" : "Dark theme"}
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
+            >
+              {isDarkTheme ? <SunIcon /> : <MoonIcon />}
+            </button>
             {notificationsNode && (
               <Link
                 href={notificationsNode.href}
@@ -732,6 +745,26 @@ function DashboardNav({
           stripTarget,
         )}
 
+      {/* Desktop theme toggle — portaled into the dashboard header control
+          area, shown only on the Dashboard page itself */}
+      {mounted &&
+        themeToggleTarget &&
+        activeSection === "dashboard" &&
+        createPortal(
+          <button
+            type="button"
+            aria-label={
+              isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
+            }
+            title={isDarkTheme ? "Light theme" : "Dark theme"}
+            onClick={toggleTheme}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
+          >
+            {isDarkTheme ? <SunIcon /> : <MoonIcon />}
+          </button>,
+          themeToggleTarget,
+        )}
+
       {/* Mobile drawer backdrop + drawer — portaled to body so the header's
           backdrop-filter stacking context cannot trap them below page content */}
       {mounted &&
@@ -794,19 +827,6 @@ function DashboardNav({
                 Sign out
               </button>
             </form>
-            <div className="mt-3 flex justify-center">
-              <button
-                type="button"
-                aria-label={
-                  isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
-                }
-                title={isDarkTheme ? "Light theme" : "Dark theme"}
-                onClick={toggleTheme}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
-              >
-                {isDarkTheme ? <SunIcon /> : <MoonIcon />}
-              </button>
-            </div>
           </div>
             </div>
           </>,

@@ -86,6 +86,9 @@ export default function TruckShell({
               <span className="hidden max-w-40 truncate text-sm text-[var(--text-muted)] xl:block">
                 {organization.name}
               </span>
+              {/* Desktop theme-toggle portal target — filled by DashboardNav
+                  on the Dashboard page only */}
+              <div id="truxera-theme-toggle" className="hidden xl:block" />
               <form action={signOutUser} className="hidden xl:block">
                 <button className={buttonSecondaryClass}>Sign out</button>
               </form>
