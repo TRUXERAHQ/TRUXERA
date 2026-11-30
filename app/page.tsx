@@ -17,7 +17,6 @@ import {
 import { signOutUser } from "./auth-actions";
 import { checkOperationalAccess } from "@/src/billing/subscription-gate";
 import TruckShell from "./dashboard/trucks/truck-shell";
-import { TruckLineArt } from "./truck-line-art";
 import {
   Badge,
   buttonPrimaryClass,
@@ -497,13 +496,6 @@ async function Dashboard({ searchParams }: HomeProps) {
       organizations={data.organizations}
       organization={data.organization}
       activeSection="dashboard"
-      hero={
-        <div className="hidden overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/70 via-white to-cyan-50/50 px-4 py-3 shadow-sm sm:px-6 xl:block">
-          <div className="flex justify-center">
-            <TruckLineArt className="h-auto w-full max-w-[1180px]" />
-          </div>
-        </div>
-      }
     >
       {/* Portal target for the mobile quick-nav strip rendered by
           DashboardNav — sits between the header and the KPI cards */}
