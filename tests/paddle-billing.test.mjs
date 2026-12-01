@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import test from "node:test";
-import { resolveBillingProvider } from "../src/billing/provider.ts";
+import {
+  resolveBillingProvider,
+  paddleEnvironmentForApiKey,
+  isPaddleApiKey,
+} from "../src/billing/provider.ts";
+import { paddleSdkEnvironment } from "../src/billing/paddle/client.ts";
 import { readFileSync } from "node:fs";
 import {
   resolvePaddleCheckoutPriceId,
@@ -25,18 +30,52 @@ const PADDLE_ENV = {
   PADDLE_PRICE_PROFESSIONAL_ANNUAL_NO_TRIAL: "pri_01proannualnotrial",
 };
 
-test("paddle provider resolves only with a sandbox API key", () => {
+test("paddle provider resolves with sandbox or live API keys only", () => {
   assert.deepEqual(
     resolveBillingProvider({ PADDLE_API_KEY: "pdl_sdbx_apikey_01abc" }),
     { key: "paddle" },
   );
-  // Live keys fail closed.
-  assert.equal(
+  // Live keys resolve — production uses the same provider key.
+  assert.deepEqual(
     resolveBillingProvider({ PADDLE_API_KEY: "pdl_live_apikey_01abc" }),
+    { key: "paddle" },
+  );
+  // Malformed/foreign keys still fail closed.
+  assert.equal(resolveBillingProvider({ PADDLE_API_KEY: "sk_test_x" }), null);
+  assert.equal(
+    resolveBillingProvider({ PADDLE_API_KEY: "pdl_apikey_01abc" }),
     null,
   );
-  assert.equal(resolveBillingProvider({ PADDLE_API_KEY: "sk_test_x" }), null);
   assert.equal(resolveBillingProvider({}), null);
+});
+
+test("paddle environment is derived from the API-key prefix", () => {
+  assert.equal(
+    paddleEnvironmentForApiKey("pdl_sdbx_apikey_01abc"),
+    "sandbox",
+  );
+  assert.equal(paddleEnvironmentForApiKey("pdl_live_apikey_01abc"), "production");
+  assert.equal(paddleEnvironmentForApiKey("pdl_apikey_01abc"), null);
+  assert.equal(paddleEnvironmentForApiKey("sk_test_x"), null);
+  assert.equal(paddleEnvironmentForApiKey(null), null);
+  assert.equal(paddleEnvironmentForApiKey(""), null);
+});
+
+test("paddle SDK environment maps sandbox and production correctly", () => {
+  assert.equal(paddleSdkEnvironment("sandbox"), "sandbox");
+  assert.equal(paddleSdkEnvironment("production"), "production");
+});
+
+test("isPaddleApiKey accepts only recognized Paddle key formats", () => {
+  assert.equal(isPaddleApiKey("pdl_sdbx_apikey_01abc"), true);
+  assert.equal(isPaddleApiKey("pdl_live_apikey_01abc"), true);
+  assert.equal(isPaddleApiKey("pdl_sdbx_apikey_"), true);
+  assert.equal(isPaddleApiKey("pdl_live_apikey_"), true);
+  assert.equal(isPaddleApiKey("pdl_sdbx_apikey"), false);
+  assert.equal(isPaddleApiKey("pdl_live_apikey"), false);
+  assert.equal(isPaddleApiKey("pdl_apikey_01abc"), false);
+  assert.equal(isPaddleApiKey("sk_live_x"), false);
+  assert.equal(isPaddleApiKey("  pdl_sdbx_apikey_01abc  "), true);
 });
 
 test("explicit BILLING_PROVIDER selects paddle or stripe", () => {
