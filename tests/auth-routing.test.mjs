@@ -28,8 +28,18 @@ test("proxy authenticates on session.user.id, not bare session presence", () => 
 
 test("proxy keeps /login and /signup public for logged-out visitors", () => {
   assert.match(proxy, /publicAuthPaths = \["\/login", "\/signup"\]/);
-  assert.match(proxy, /!userId && !publicAuthPaths\.includes\(pathname\)/);
+  assert.match(proxy, /publicPaths = \[/);
+  assert.match(
+    proxy,
+    /!userId && !publicAuthPaths\.includes\(pathname\) && !publicPaths\.includes\(pathname\)/,
+  );
   assert.match(proxy, /userId && publicAuthPaths\.includes\(pathname\)/);
+});
+
+test("proxy keeps marketing and legal pages public for logged-out visitors", () => {
+  for (const path of ["/terms", "/privacy", "/refund", "/contact"]) {
+    assert.match(proxy, new RegExp(`"${path.replace(/\//g, "\\/")}"`));
+  }
 });
 
 test("auth pages and onboarding use the same session.user.id predicate", () => {
@@ -41,7 +51,7 @@ test("auth pages and onboarding use the same session.user.id predicate", () => {
   assert.match(onboardingPage, /organizations\.length > 0.*redirect\("\/"\)/s);
 });
 
-test("dashboard routes zero-organization users to /onboarding", () => {
-  assert.match(dashboardPage, /!session\?\.user\?\.id.*redirect\("\/login"\)/s);
+test("dashboard renders the public landing page for anonymous visitors", () => {
+  assert.match(dashboardPage, /!session\?\.user\?\.id.*return <LandingPage \/>/s);
   assert.match(dashboardPage, /organizations\.length === 0.*redirect\("\/onboarding"\)/s);
 });

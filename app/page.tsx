@@ -16,6 +16,7 @@ import {
   getTruckCapacityUtilizationPercent,
 } from "@/src/dashboard/dashboard-metrics";
 import { signOutUser } from "./auth-actions";
+import LandingPage from "./landing";
 import { checkOperationalAccess } from "@/src/billing/subscription-gate";
 import TruckShell from "./dashboard/trucks/truck-shell";
 import {
@@ -311,7 +312,7 @@ async function Dashboard({ searchParams }: HomeProps) {
   await connection();
 
   const session = await auth();
-  if (!session?.user?.id) redirect("/login");
+  if (!session?.user?.id) return <LandingPage />;
 
   const { organizationId } = await searchParams;
   const paramOrganizationId = Array.isArray(organizationId)
