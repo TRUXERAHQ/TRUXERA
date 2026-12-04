@@ -19,6 +19,9 @@ export type DeliveryStopInput = {
   reference: string | null;
   recipientName: string | null;
   destinationAddress: string;
+  deliveryWindowStart: Date | null;
+  deliveryWindowEnd: Date | null;
+  eta: Date | null;
 };
 
 export type LoadInput = {
@@ -143,6 +146,42 @@ function repeatedText(
   return { input: result };
 }
 
+function repeatedOptionalDateTime(
+  formData: FormData,
+  name: string,
+  count: number,
+  label: string,
+): InputResult<Array<Date | null>> {
+  const values = formData.getAll(name);
+  if (values.length === 0) {
+    return { input: Array.from({ length: count }, () => null) };
+  }
+  if (values.length !== count) {
+    return { error: `Enter a valid ${label} for each delivery stop.` };
+  }
+
+  const result: Array<Date | null> = [];
+  for (const value of values) {
+    if (typeof value !== "string") {
+      return { error: `Enter a valid ${label} for each delivery stop.` };
+    }
+
+    const trimmed = value.trim();
+    if (!trimmed) {
+      result.push(null);
+      continue;
+    }
+
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      return { error: `Enter a valid ${label} for each delivery stop.` };
+    }
+    result.push(parsed);
+  }
+
+  return { input: result };
+}
+
 export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
   const reference = requiredText(formData, "reference", "a load reference", 64);
   if ("error" in reference) return { error: reference.error };
@@ -212,6 +251,30 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
     return { error: deliveryReferences.error };
   }
 
+  const deliveryWindowStarts = repeatedOptionalDateTime(
+    formData,
+    "stopDeliveryWindowStart",
+    destinations.length,
+    "delivery window start",
+  );
+  if ("error" in deliveryWindowStarts) return { error: deliveryWindowStarts.error };
+
+  const deliveryWindowEnds = repeatedOptionalDateTime(
+    formData,
+    "stopDeliveryWindowEnd",
+    destinations.length,
+    "delivery window end",
+  );
+  if ("error" in deliveryWindowEnds) return { error: deliveryWindowEnds.error };
+
+  const etas = repeatedOptionalDateTime(
+    formData,
+    "stopEta",
+    destinations.length,
+    "ETA",
+  );
+  if ("error" in etas) return { error: etas.error };
+
   const deliveries: DeliveryStopInput[] = [];
   for (let index = 0; index < destinations.length; index += 1) {
     const destination = destinations[index];
@@ -222,10 +285,21 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
       return { error: "Destination addresses must be 500 characters or fewer." };
     }
 
+    const windowStart = deliveryWindowStarts.input[index];
+    const windowEnd = deliveryWindowEnds.input[index];
+    if (windowStart && windowEnd && windowEnd.getTime() < windowStart.getTime()) {
+      return {
+        error: `Delivery window end for stop ${index + 1} must not be before its start.`,
+      };
+    }
+
     deliveries.push({
       reference: deliveryReferences.input[index],
       recipientName: recipients.input[index],
       destinationAddress: destination.trim(),
+      deliveryWindowStart: windowStart,
+      deliveryWindowEnd: windowEnd,
+      eta: etas.input[index],
     });
   }
 

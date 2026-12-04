@@ -47,7 +47,7 @@ export default function LoadForm({ organizationId }: Props) {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-sm font-semibold text-slate-800">Delivery stops</h2>
-            <p className="mt-1 text-xs text-slate-500">Each stop starts as Planned with a Low risk level; no ETA is generated.</p>
+            <p className="mt-1 text-xs text-slate-500">Each stop starts as Planned with a Low risk level. ETA and delivery window are optional.</p>
           </div>
           <button
             type="button"
@@ -74,6 +74,18 @@ export default function LoadForm({ organizationId }: Props) {
               <div className="sm:col-span-2">
                 <label htmlFor={`stop-${index}-destination`} className={labelClass}>Destination address <span aria-hidden="true">*</span></label>
                 <input id={`stop-${index}-destination`} name="stopDestinationAddress" required maxLength={500} className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor={`stop-${index}-window-start`} className={labelClass}>Delivery window start</label>
+                <input id={`stop-${index}-window-start`} name="stopDeliveryWindowStart" type="datetime-local" className={inputClass} />
+              </div>
+              <div>
+                <label htmlFor={`stop-${index}-window-end`} className={labelClass}>Delivery window end</label>
+                <input id={`stop-${index}-window-end`} name="stopDeliveryWindowEnd" type="datetime-local" className={inputClass} />
+              </div>
+              <div className="sm:col-span-2">
+                <label htmlFor={`stop-${index}-eta`} className={labelClass}>ETA</label>
+                <input id={`stop-${index}-eta`} name="stopEta" type="datetime-local" className={inputClass} />
               </div>
             </fieldset>
           ))}
