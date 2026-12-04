@@ -26,13 +26,13 @@ function PublicFooter() {
         <p className="font-semibold text-[var(--text)]">TRUXERA</p>
         <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
           <Link href="/terms" className="hover:text-[var(--text)]">
-            Terms of Service
+            Terms
           </Link>
           <Link href="/privacy" className="hover:text-[var(--text)]">
-            Privacy Policy
+            Privacy
           </Link>
           <Link href="/refund" className="hover:text-[var(--text)]">
-            Refund Policy
+            Refund &amp; Cancellation
           </Link>
           <Link href="/contact" className="hover:text-[var(--text)]">
             Contact
