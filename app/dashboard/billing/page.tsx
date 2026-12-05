@@ -1,8 +1,9 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOperationsPageContext } from "../operations-page-data";
 import TruckShell from "../trucks/truck-shell";
-import { Badge, Notice, PageHeader } from "../ui";
+import { Badge, buttonPrimaryClass, Notice, PageHeader } from "../ui";
 import { getBillingOverviewForUser } from "@/src/prisma/billing-data";
 import { canAdministerOrganizationSettings } from "@/src/settings/organization-settings";
 import { isAccountWritable } from "@/src/account/account-status";
@@ -129,6 +130,21 @@ async function BillingContent({ searchParams }: Props) {
             to see the latest status.
           </Notice>
         )}
+        {billingReturn === "checkout_success" &&
+          (billing.subscriptionStatus === "TRIAL" ||
+            billing.subscriptionStatus === "ACTIVE") && (
+            <Notice tone="success">
+              {billing.subscriptionStatus === "TRIAL"
+                ? "Your trial is active. Add your first truck to start using TRUXERA."
+                : "Your subscription is active. Add your first truck to start using TRUXERA."}{" "}
+              <Link
+                href={`/dashboard/trucks/new?organizationId=${encodeURIComponent(context.organization.id)}`}
+                className={buttonPrimaryClass}
+              >
+                Add your first truck
+              </Link>
+            </Notice>
+          )}
         {billingReturn === "checkout_canceled" && (
           <Notice tone="warning">
             Checkout was canceled. No changes were made to your subscription.

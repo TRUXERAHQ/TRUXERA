@@ -29,6 +29,24 @@ test("checkout return URLs target the dedicated billing page", () => {
   assert.equal(checkout.includes("/dashboard/billing?billing=checkout_canceled"), true);
 });
 
+test("post-checkout next-step CTA is scoped to checkout_success with an active subscription", () => {
+  const page = readFileSync(
+    new URL("../app/dashboard/billing/page.tsx", import.meta.url),
+    "utf8",
+  );
+  // The CTA only renders on the checkout-success return — normal billing
+  // page visits never show it.
+  assert.equal(page.includes('billingReturn === "checkout_success"'), true);
+  // ...and only once the subscription has synced to TRIAL or ACTIVE.
+  assert.equal(page.includes('billing.subscriptionStatus === "TRIAL"'), true);
+  assert.equal(page.includes('billing.subscriptionStatus === "ACTIVE"'), true);
+  assert.equal(
+    page.includes("Your trial is active. Add your first truck"),
+    true,
+  );
+  assert.equal(page.includes("/dashboard/trucks/new?organizationId="), true);
+});
+
 test("formatPlanPrice renders catalog prices and custom", () => {
   assert.equal(formatPlanPrice(39900), "$399");
   assert.equal(formatPlanPrice(382800), "$3,828");
