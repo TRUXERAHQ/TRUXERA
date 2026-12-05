@@ -317,6 +317,7 @@ export default function BillingPlansView({
   canAdminister,
   accountActive,
   currentInterval,
+  suppressCheckout = false,
 }: {
   organizationId: string;
   billing: BillingOverview;
@@ -324,10 +325,15 @@ export default function BillingPlansView({
   accountActive: boolean;
   /** Provider-reported interval of the active subscription, or null. */
   currentInterval: BillingInterval | null;
+  /** When Paddle-side state could not be verified, hide every checkout CTA. */
+  suppressCheckout?: boolean;
 }) {
   const [interval, setInterval] = useState<BillingInterval>("MONTHLY");
   const checkoutEnabled =
-    billing.providerConnected && canAdminister && accountActive;
+    billing.providerConnected &&
+    canAdminister &&
+    accountActive &&
+    !suppressCheckout;
   // The 7-day card-required trial is a Paddle price-level feature on the
   // monthly prices only — never claim it for annual, other providers,
   // or organizations that already consumed their one-time trial.

@@ -8,6 +8,7 @@ import { canAdministerOrganizationSettings } from "@/src/settings/organization-s
 import { isAccountWritable } from "@/src/account/account-status";
 import { getPaddleClient } from "@/src/billing/paddle/client";
 import { getPaddleSubscriptionInterval } from "@/src/billing/paddle/subscription";
+import { reconcilePaddleOrganizationBilling } from "@/src/billing/paddle/reconcile";
 import type { BillingInterval } from "@/src/billing/billing";
 import BillingPlansView from "./billing-plans";
 import type { OperationsSearchParams } from "../operations-page-data";
@@ -33,11 +34,41 @@ export default function BillingPage({ searchParams }: Props) {
 async function BillingContent({ searchParams }: Props) {
   const params = await searchParams;
   const context = await getOperationsPageContext(params, { subscriptionExempt: true });
-  const billing = await getBillingOverviewForUser(
+  let billing = await getBillingOverviewForUser(
     context.userId,
     context.organization.id,
   );
   if (!billing) notFound();
+
+  // Post-checkout reconciliation: the Paddle subscription webhook can
+  // lag behind the checkout return, leaving no local provider
+  // subscription while Paddle already holds a live one. Reconcile from
+  // Paddle before rendering checkout CTAs so a fresh "Start trial"
+  // button can never create a duplicate subscription. When the lookup
+  // fails we suppress checkout entirely — fail closed.
+  let paddleCheckoutSuspended = false;
+  if (
+    billing.billingProvider === "paddle" &&
+    billing.providerConnected &&
+    billing.providerSubscriptionId === null
+  ) {
+    const paddle = getPaddleClient();
+    if (paddle) {
+      const reconcile = await reconcilePaddleOrganizationBilling({
+        paddle,
+        organizationId: context.organization.id,
+      });
+      if (reconcile.status === "error") {
+        paddleCheckoutSuspended = true;
+      } else if (reconcile.status === "synced") {
+        const refreshed = await getBillingOverviewForUser(
+          context.userId,
+          context.organization.id,
+        );
+        if (refreshed) billing = refreshed;
+      }
+    }
+  }
 
   const accountActive = isAccountWritable(context.organization.status);
   const canAdminister = canAdministerOrganizationSettings(
@@ -111,12 +142,20 @@ async function BillingContent({ searchParams }: Props) {
             </Notice>
           )}
 
+        {paddleCheckoutSuspended && (
+          <Notice tone="warning">
+            We couldn&apos;t verify your subscription status with our payment
+            provider. Please refresh this page to try again.
+          </Notice>
+        )}
+
         <BillingPlansView
           organizationId={context.organization.id}
           billing={billing}
           canAdminister={canAdminister}
           accountActive={accountActive}
           currentInterval={currentInterval}
+          suppressCheckout={paddleCheckoutSuspended}
         />
       </div>
     </TruckShell>

@@ -18,6 +18,8 @@ import {
 } from "@/src/billing/stripe/checkout";
 import { createPaddleCheckout } from "@/src/billing/paddle/checkout";
 import { getPaddleClient } from "@/src/billing/paddle/client";
+import { findLivePaddleSubscriptionsForOrganization } from "@/src/billing/paddle/subscription";
+import { syncPaddleSubscription } from "@/src/billing/paddle/sync";
 import { claimTrialForCheckout } from "@/src/billing/trial";
 
 export type CheckoutActionState = {
@@ -127,6 +129,34 @@ export async function startBillingCheckoutAction(
     const paddle = getPaddleClient();
     if (!paddle) {
       return { error: "Billing is not configured for this workspace." };
+    }
+    // Paddle-side duplicate guard: the local providerSubscriptionId can
+    // lag behind Paddle while subscription webhooks are in flight (e.g.
+    // the user returns from checkout seconds after paying). Verify
+    // against Paddle itself before creating another transaction — and
+    // fail closed when the lookup cannot be verified, so a transient
+    // API failure can never produce a duplicate subscription or an
+    // unexpected immediate charge via the no-trial price.
+    const paddleLookup = await findLivePaddleSubscriptionsForOrganization(
+      paddle,
+      organizationId,
+    );
+    if (!paddleLookup.ok) {
+      return {
+        error:
+          "We couldn't verify your subscription status with our payment provider. Please refresh and try again shortly.",
+      };
+    }
+    if (paddleLookup.subscriptions.length > 0) {
+      // Reconcile the live subscription into local state through the
+      // same mapping webhooks use, then refuse a second checkout.
+      for (const existing of paddleLookup.subscriptions) {
+        await syncPaddleSubscription(existing);
+      }
+      return {
+        error:
+          "You already have an active subscription. Plan changes are not yet self-serve — contact support.",
+      };
     }
     // One-time trial rule: only a monthly checkout for scopes that have
     // never consumed a trial (organization, user, linked provider

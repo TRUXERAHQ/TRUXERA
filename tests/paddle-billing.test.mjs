@@ -16,7 +16,10 @@ import {
 import { mapPaddleSubscriptionStatus } from "../src/billing/paddle/sync.ts";
 import { verifyPaddleSignature } from "../src/billing/paddle/webhook.ts";
 import { parseCheckoutRequest } from "../src/billing/checkout-request.ts";
-import { getPaddleSubscriptionManagement } from "../src/billing/paddle/subscription.ts";
+import {
+  getPaddleSubscriptionManagement,
+  findLivePaddleSubscriptionsForOrganization,
+} from "../src/billing/paddle/subscription.ts";
 
 const PADDLE_ENV = {
   PADDLE_API_KEY: "pdl_sdbx_apikey_01testkey",
@@ -532,4 +535,158 @@ test("billing overview exposes durable trial eligibility", () => {
   );
   assert.equal(data.includes("hasConsumedTrial"), true);
   assert.equal(data.includes("trialEligible"), true);
+});
+
+// ── Paddle-side duplicate-subscription guard ──────────────
+
+const ORG_ID = "11111111-1111-4111-8111-111111111111";
+const OTHER_ORG_ID = "22222222-2222-4222-8222-222222222222";
+
+function paddleSubscriptionEntity(overrides = {}) {
+  return {
+    id: "sub_01test",
+    status: "trialing",
+    customerId: "ctm_01test",
+    customData: { organizationId: ORG_ID, plan: "STARTER", interval: "MONTHLY" },
+    items: [{ price: { id: "pri_01startermonthly" } }],
+    nextBilledAt: "2026-12-12T00:00:00.000Z",
+    currentBillingPeriod: {
+      startsAt: "2026-12-05T00:00:00.000Z",
+      endsAt: "2026-12-12T00:00:00.000Z",
+    },
+    ...overrides,
+  };
+}
+
+function fakePaddleSubscriptionList(subscriptions) {
+  return {
+    subscriptions: {
+      list: () => subscriptions,
+    },
+  };
+}
+
+test("paddle lookup finds a TRIALING subscription for the organization", async () => {
+  const paddle = fakePaddleSubscriptionList([
+    paddleSubscriptionEntity({ status: "trialing" }),
+  ]);
+  const result = await findLivePaddleSubscriptionsForOrganization(
+    paddle,
+    ORG_ID,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.subscriptions.length, 1);
+  assert.equal(result.subscriptions[0].id, "sub_01test");
+  assert.equal(result.subscriptions[0].status, "trialing");
+  assert.equal(result.subscriptions[0].customerId, "ctm_01test");
+  assert.equal(
+    result.subscriptions[0].items[0].price.id,
+    "pri_01startermonthly",
+  );
+  assert.equal(
+    result.subscriptions[0].nextBilledAt,
+    "2026-12-12T00:00:00.000Z",
+  );
+});
+
+test("paddle lookup finds an ACTIVE subscription for the organization", async () => {
+  const paddle = fakePaddleSubscriptionList([
+    paddleSubscriptionEntity({ status: "active" }),
+  ]);
+  const result = await findLivePaddleSubscriptionsForOrganization(
+    paddle,
+    ORG_ID,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.subscriptions.length, 1);
+  assert.equal(result.subscriptions[0].status, "active");
+});
+
+test("paddle lookup ignores other organizations, canceled subs, and missing custom data", async () => {
+  const paddle = fakePaddleSubscriptionList([
+    paddleSubscriptionEntity({
+      id: "sub_other",
+      customData: { organizationId: OTHER_ORG_ID },
+    }),
+    paddleSubscriptionEntity({
+      id: "sub_canceled",
+      status: "canceled",
+    }),
+    paddleSubscriptionEntity({
+      id: "sub_nodata",
+      customData: null,
+    }),
+  ]);
+  const result = await findLivePaddleSubscriptionsForOrganization(
+    paddle,
+    ORG_ID,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.subscriptions.length, 0);
+});
+
+test("paddle lookup returns empty when Paddle has no subscriptions", async () => {
+  const paddle = fakePaddleSubscriptionList([]);
+  const result = await findLivePaddleSubscriptionsForOrganization(
+    paddle,
+    ORG_ID,
+  );
+  assert.deepEqual(result, { ok: true, subscriptions: [] });
+});
+
+test("paddle lookup fails closed when the Paddle API errors", async () => {
+  const paddle = {
+    subscriptions: {
+      list: () => {
+        throw new Error("paddle unavailable");
+      },
+    },
+  };
+  const result = await findLivePaddleSubscriptionsForOrganization(
+    paddle,
+    ORG_ID,
+  );
+  assert.deepEqual(result, { ok: false });
+});
+
+test("checkout action verifies Paddle-side state before claiming trial or creating checkout", () => {
+  const actions = readFileSync(
+    new URL("../app/dashboard/settings/billing-actions.ts", import.meta.url),
+    "utf8",
+  );
+  const lookupAt = actions.indexOf("findLivePaddleSubscriptionsForOrganization(");
+  const claimAt = actions.indexOf("claimTrialForCheckout({");
+  const checkoutAt = actions.indexOf("createPaddleCheckout({");
+  assert.ok(lookupAt > -1, "Paddle-side subscription lookup missing");
+  assert.ok(
+    lookupAt < claimAt,
+    "Paddle-side check must run before the trial claim",
+  );
+  assert.ok(
+    lookupAt < checkoutAt,
+    "Paddle-side check must run before Paddle checkout creation",
+  );
+  // Fail closed on lookup failure and on a live Paddle subscription.
+  assert.equal(actions.includes("paddleLookup.ok"), true);
+  assert.equal(actions.includes("syncPaddleSubscription(existing)"), true);
+  assert.equal(
+    actions.includes("We couldn't verify your subscription status"),
+    true,
+  );
+});
+
+test("billing page reconciles Paddle state before rendering checkout CTAs", () => {
+  const page = readFileSync(
+    new URL("../app/dashboard/billing/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(page.includes("reconcilePaddleOrganizationBilling"), true);
+  assert.equal(page.includes("paddleCheckoutSuspended"), true);
+  assert.equal(page.includes("suppressCheckout"), true);
+
+  const plans = readFileSync(
+    new URL("../app/dashboard/billing/billing-plans.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(plans.includes("suppressCheckout"), true);
 });
