@@ -1125,13 +1125,12 @@ async function Dashboard({ searchParams }: HomeProps) {
                   Ignore
                 </button>
 
-                <button
-                  disabled
-                  title="Dashboard data is currently read-only"
-                  className={`${buttonPrimaryClass} cursor-not-allowed opacity-60`}
+                <Link
+                  href={`/dashboard/dispatch?organizationId=${encodeURIComponent(data.organization.id)}`}
+                  className={buttonPrimaryClass}
                 >
                   Reassign
-                </button>
+                </Link>
               </div>
             )}
           </div>

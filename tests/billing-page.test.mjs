@@ -283,3 +283,11 @@ test("trial users keep normal operational UX (no fake read-only UI)", () => {
   assert.equal(dispatch.includes("canMutate"), false);
   assert.equal(dispatch.includes("context.canManage"), true);
 });
+
+test("dashboard recovery reassign CTA links to dispatch", () => {
+  const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.equal(home.includes("/dashboard/dispatch?organizationId="), true);
+  assert.equal(/Reassign\s*<\/Link>/.test(home), true);
+  // Only "Ignore" may remain a disabled placeholder button.
+  assert.equal(home.split("cursor-not-allowed opacity-60").length - 1, 1);
+});
