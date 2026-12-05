@@ -37,7 +37,7 @@ test("proxy keeps /login and /signup public for logged-out visitors", () => {
 });
 
 test("proxy keeps marketing and legal pages public for logged-out visitors", () => {
-  for (const path of ["/terms", "/privacy", "/refund", "/contact"]) {
+  for (const path of ["/terms", "/privacy", "/refund", "/contact", "/pricing"]) {
     assert.match(proxy, new RegExp(`"${path.replace(/\//g, "\\/")}"`));
   }
 });

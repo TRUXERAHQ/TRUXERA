@@ -19,7 +19,7 @@ function formatUsd(cents: number) {
   }).format(cents / 100);
 }
 
-function PublicFooter() {
+export function PublicFooter() {
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--surface-2)]">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-[var(--text-muted)] sm:flex-row">
@@ -43,7 +43,7 @@ function PublicFooter() {
   );
 }
 
-function PricingCard({
+export function PricingCard({
   plan,
   featured,
 }: {

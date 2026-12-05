@@ -12,6 +12,7 @@ export default auth((request) => {
     "/privacy",
     "/refund",
     "/contact",
+    "/pricing",
   ];
   // "Authenticated" must mean the same thing here as in the pages:
   // a session carrying a persisted user id (session.user.id). A bare
