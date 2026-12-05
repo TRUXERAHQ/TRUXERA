@@ -93,9 +93,9 @@ async function BillingContent({ searchParams }: Props) {
       <div className="mt-6 space-y-4">
         {billingReturn === "checkout_success" && (
           <Notice tone="info">
-            Checkout completed. Your subscription will update once Stripe
-            confirms the payment — this usually takes a few seconds. Refresh
-            this page to see the latest status.
+            Checkout completed. Your subscription will update once the payment
+            is confirmed — this usually takes a few seconds. Refresh this page
+            to see the latest status.
           </Notice>
         )}
         {billingReturn === "checkout_canceled" && (
