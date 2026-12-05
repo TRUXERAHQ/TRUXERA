@@ -40,7 +40,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Authentication panel */}
-      <section className="flex items-center justify-center px-6 py-10 sm:px-10 lg:py-12">
+      <section className="flex items-center justify-center px-6 py-8 sm:px-10 sm:py-10 lg:py-12">
         <div className="w-full max-w-md">{children}</div>
       </section>
     </main>

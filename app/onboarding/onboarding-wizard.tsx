@@ -74,7 +74,7 @@ function ProgressSteps({ current }: { current: WizardStep }) {
   const currentIndex = current === "setup" ? 0 : 1;
 
   return (
-    <ol className="flex items-center gap-2 sm:gap-3" aria-label="Onboarding progress">
+    <ol className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3" aria-label="Onboarding progress">
       {steps.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;
@@ -83,7 +83,7 @@ function ProgressSteps({ current }: { current: WizardStep }) {
             {index > 0 && (
               <span
                 aria-hidden="true"
-                className={`h-px w-6 sm:w-10 ${
+                className={`hidden h-px w-6 sm:block sm:w-10 ${
                   done || active ? "bg-indigo-400" : "bg-slate-200"
                 }`}
               />
@@ -151,7 +151,7 @@ function PlanCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`relative flex w-full flex-col rounded-xl border p-3 text-left transition-all ${
+      className={`relative flex w-full min-w-0 flex-col rounded-xl border p-3 text-left transition-all ${
         selected
           ? "border-indigo-600 bg-indigo-50/70 shadow-sm ring-1 ring-indigo-600/20"
           : "border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm"
@@ -312,7 +312,7 @@ export default function OnboardingWizard() {
 
         {/* Right — large white onboarding card: setup + plan + trial CTA */}
         <section
-          className={`w-full self-center rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.05] ring-1 ring-slate-900/[0.02] lg:flex-1 lg:min-w-0 ${
+          className={`w-full self-start rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/[0.05] ring-1 ring-slate-900/[0.02] lg:flex-1 lg:min-w-0 lg:self-center ${
             compact ? "p-4" : "p-4 sm:p-6"
           }`}
         >
@@ -410,7 +410,7 @@ export default function OnboardingWizard() {
                   type="button"
                   onClick={() => setInterval(value)}
                   aria-pressed={interval === value}
-                  className={`rounded-md px-3.5 py-1 text-[13px] font-medium transition-colors ${
+                  className={`rounded-md px-4 py-1.5 text-[13px] font-medium transition-colors sm:px-3.5 sm:py-1 ${
                     interval === value
                       ? "bg-white text-slate-900 shadow-sm"
                       : "text-slate-500 hover:text-slate-700"

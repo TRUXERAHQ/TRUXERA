@@ -66,8 +66,8 @@ export default function PaddleCheckout({
 
   if (!clientToken || failed) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background p-8">
-        <div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-8">
+        <div className="max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
           <h1 className="text-lg font-semibold text-slate-900">
             Checkout unavailable
           </h1>
@@ -87,8 +87,8 @@ export default function PaddleCheckout({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-8">
-      <div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-background p-4 sm:p-8">
+      <div className="max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <h1 className="text-lg font-semibold text-slate-900">
           {initialized ? "Opening secure checkout…" : "Loading checkout…"}
         </h1>

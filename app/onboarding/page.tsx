@@ -9,7 +9,7 @@ export default function OnboardingPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-background p-8 text-slate-600">
+        <main className="min-h-screen bg-background p-6 text-slate-600 sm:p-8">
           Loading organization setup...
         </main>
       }

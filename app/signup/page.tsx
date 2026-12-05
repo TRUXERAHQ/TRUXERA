@@ -15,7 +15,7 @@ export default function SignupPage({ searchParams }: SignupPageProps) {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-background p-8 text-slate-600">
+        <main className="min-h-screen bg-background p-6 text-slate-600 sm:p-8">
           Loading sign-up...
         </main>
       }
@@ -42,7 +42,7 @@ async function SignupContent({ searchParams }: SignupPageProps) {
 
   return (
     <AuthShell>
-      <section className="w-full rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+      <section className="w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
         <p className="text-sm font-semibold uppercase tracking-wider text-slate-500">
           TRUXERA
         </p>
