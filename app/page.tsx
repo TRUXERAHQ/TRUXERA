@@ -267,7 +267,7 @@ function KpiCard({
       </div>
       <div
         className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-4xl ${
-          danger ? "text-red-600" : valueClass
+          danger ? "text-[#dc2626]" : valueClass
         }`}
       >
         {children}
