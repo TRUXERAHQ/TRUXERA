@@ -270,7 +270,13 @@ function KpiCard({
           danger ? "text-red-600" : valueClass
         }`}
       >
-        {children}
+        {danger ? (
+          <span className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1 text-white shadow-sm">
+            {children}
+          </span>
+        ) : (
+          children
+        )}
       </div>
       {meter && (
         <div
