@@ -6,22 +6,22 @@ export const THEMES = [
   {
     id: "light",
     label: "TRUXERA Light",
-    description: "Official default — clean enterprise light theme",
-    swatch: ["#F8FAFC", "#FFFFFF", "#06B6D4"],
-    isDefault: true,
+    description: "Clean enterprise light theme",
+    swatch: ["#F8FAFC", "#FFFFFF", "#CCFF00"],
+    isDefault: false,
   },
   {
     id: "dark",
     label: "TRUXERA Dark",
-    description: "Modern fleet command center dark mode",
-    swatch: ["#070B14", "#0F172A", "#06B6D4"],
-    isDefault: false,
+    description: "Default — modern fleet command center dark mode",
+    swatch: ["#070B14", "#0F172A", "#F0B90B"],
+    isDefault: true,
   },
   {
     id: "binance",
     label: "TRUXERA Terminal",
     description: "Dark high-contrast data-focused skin",
-    swatch: ["#0B0E11", "#181A20", "#F0B90B"],
+    swatch: ["#0B0E11", "#181A20", "#06B6D4"],
     isDefault: false,
   },
   {
@@ -34,8 +34,8 @@ export const THEMES = [
   {
     id: "terminal",
     label: "TRUXERA Ops",
-    description: "Dark operations console with orange accents",
-    swatch: ["#0B0D10", "#141920", "#F97316"],
+    description: "Dark operations console with pink accents",
+    swatch: ["#0B0D10", "#141920", "#EC4899"],
     isDefault: false,
   },
 ] as const;
@@ -72,11 +72,11 @@ export default function ThemeSelector() {
     () => false,
   );
   const [active, setActive] = useState<ThemeId>(() => {
-    if (typeof window === "undefined") return "light";
+    if (typeof window === "undefined") return "dark";
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return THEMES.some((theme) => theme.id === stored)
       ? (stored as ThemeId)
-      : "light";
+      : "dark";
   });
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export default function ThemeSelector() {
               <span className="flex items-center gap-1.5 text-sm font-semibold text-[var(--text)]">
                 {theme.label}
                 {theme.isDefault && (
-                  <span className="rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--primary)]">
+                  <span className="rounded-full bg-[var(--primary-soft)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--primary-text)]">
                     Default
                   </span>
                 )}

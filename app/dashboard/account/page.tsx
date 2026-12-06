@@ -147,7 +147,7 @@ async function AccountLoader({ searchParams }: Props) {
             <div className="mt-5 border-t border-[var(--border)] pt-4">
               <Link
                 href={`/dashboard/settings?${orgQuery}`}
-                className="text-sm font-medium text-[var(--primary)] hover:underline"
+                className="text-sm font-medium text-[var(--primary-text)] hover:underline"
               >
                 Open Settings for organization preferences →
               </Link>

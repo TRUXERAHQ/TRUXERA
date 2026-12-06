@@ -45,7 +45,7 @@ const badgeTones: Record<BadgeTone, string> = {
     "border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-text)]",
   info: "border-[var(--tone-info-border)] bg-[var(--tone-info-bg)] text-[var(--tone-info-text)]",
   intelligence:
-    "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]",
+    "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary-text)]",
 };
 
 export function Badge({
@@ -131,7 +131,7 @@ export function PageHeader({
     <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div>
         {eyebrow && (
-          <p className="text-sm font-semibold text-[var(--primary)]">
+          <p className="text-sm font-semibold text-[var(--primary-text)]">
             {eyebrow}
           </p>
         )}
@@ -296,7 +296,7 @@ export function BackLink({
   return (
     <Link
       href={href}
-      className="text-sm font-medium text-[var(--primary)] hover:text-[var(--primary-hover)]"
+      className="text-sm font-medium text-[var(--primary-text)] hover:underline"
     >
       ← {children}
     </Link>
