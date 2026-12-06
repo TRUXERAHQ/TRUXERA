@@ -681,9 +681,20 @@ async function Dashboard({ searchParams }: HomeProps) {
 
           <div className="divide-y divide-slate-100">
             {data.trucks.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-slate-600">
-                No trucks are registered for this organization.
-              </p>
+              <div className="flex flex-col items-center px-5 py-8 text-center">
+                <p className="text-sm font-semibold text-slate-800">
+                  No trucks are registered for this organization.
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  Add your first truck to start setting up your fleet.
+                </p>
+                <Link
+                  href="/dashboard/trucks/new"
+                  className={`${buttonPrimaryClass} mt-4`}
+                >
+                  Add your first truck
+                </Link>
+              </div>
             ) : (
               data.trucks.map((truck) => {
                 const truckAssignments =
