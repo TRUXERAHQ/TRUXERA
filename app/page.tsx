@@ -907,7 +907,7 @@ async function Dashboard({ searchParams }: HomeProps) {
                       </div>
                       <Link
                         href={reviewHref}
-                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 transition-colors hover:bg-indigo-700"
+                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--primary)] px-3 py-1.5 text-xs font-semibold text-[var(--nav-active-text)] shadow-sm transition-colors hover:bg-[var(--primary-hover)]"
                       >
                         Review recovery
                       </Link>
