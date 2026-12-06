@@ -2,13 +2,13 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
+  ComposedChart,
   Line,
-  LineChart,
   Pie,
   PieChart,
   ResponsiveContainer,
@@ -56,6 +56,8 @@ const OUTCOME_ORDER: { key: RecoveryOutcome; label: string }[] = [
   { key: "insufficientData", label: "Insufficient data" },
 ];
 
+const AXIS_TICK = { fontSize: 11 } as const;
+
 function formatStatus(status: string) {
   return status.toLowerCase().replaceAll("_", " ");
 }
@@ -83,17 +85,27 @@ function useCssColor(token: string, fallback: string) {
 function useChartColors() {
   return {
     primary: useCssColor("--primary", "#4f46e5"),
+    primarySoft: useCssColor("--primary-soft", "rgb(79 70 229 / 0.14)"),
     success: useCssColor("--tone-success-text", "#22c55e"),
     warning: useCssColor("--tone-warning-text", "#f59e0b"),
     danger: useCssColor("--tone-danger-text", "#ef4444"),
-    info: useCssColor("--tone-info-text", "#06b6d4"),
     neutral: useCssColor("--tone-neutral-text", "#94a3b8"),
     muted: useCssColor("--text-muted", "#64748b"),
     border: useCssColor("--border", "#e2e8f0"),
+    surface: useCssColor("--surface", "#ffffff"),
+    surfaceBorder: useCssColor("--border-strong", "#cbd5e1"),
+    text: useCssColor("--text", "#0f172a"),
   };
 }
 
 type ChartColors = ReturnType<typeof useChartColors>;
+
+type TooltipRow = {
+  name?: string;
+  value?: number | string;
+  color?: string;
+  dataKey?: string | number;
+};
 
 function ChartTooltip({
   active,
@@ -102,25 +114,46 @@ function ChartTooltip({
   colors,
 }: {
   active?: boolean;
-  payload?: { name?: string; value?: number; color?: string }[];
+  payload?: TooltipRow[];
   label?: string;
   colors: ChartColors;
 }) {
   if (!active || !payload || payload.length === 0) return null;
+  const rows = payload.filter(
+    (entry) => entry.value !== undefined && entry.value !== null,
+  );
+  if (rows.length === 0) return null;
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-lg">
+    <div
+      className="min-w-[140px] rounded-lg border px-3 py-2.5 text-xs shadow-xl"
+      style={{
+        backgroundColor: colors.surface,
+        borderColor: colors.surfaceBorder,
+        color: colors.text,
+      }}
+    >
       {label && (
-        <p className="mb-1 font-semibold text-slate-800">{label}</p>
-      )}
-      {payload.map((entry) => (
-        <p key={entry.name} className="flex items-center gap-2 text-slate-600">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{ backgroundColor: entry.color ?? colors.muted }}
-          />
-          {entry.name}: <span className="font-semibold">{entry.value}</span>
+        <p className="mb-1.5 border-b pb-1.5 text-[11px] font-semibold tracking-wide">
+          {label}
         </p>
-      ))}
+      )}
+      <div className="space-y-1">
+        {rows.map((entry, index) => (
+          <p
+            key={String(entry.dataKey ?? entry.name ?? index)}
+            className="flex items-center justify-between gap-4"
+          >
+            <span className="flex items-center gap-1.5">
+              <span
+                className="inline-block h-2 w-2 rounded-full"
+                style={{ backgroundColor: entry.color ?? colors.muted }}
+              />
+              <span style={{ color: colors.muted }}>{entry.name}</span>
+            </span>
+            <span className="font-semibold tabular-nums">{entry.value}</span>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -140,25 +173,44 @@ function ChartCard({
     <section
       className={`overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md ${className ?? ""}`}
     >
-      <div className="border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-white px-5 py-4">
-        <h2 className="font-semibold text-slate-800">
+      <div className="border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-white px-5 py-3.5">
+        <h2 className="text-sm font-bold text-slate-800">
           <span
             aria-hidden="true"
             className="mr-2 inline-block h-2 w-2 rounded-[3px] bg-indigo-500 align-middle"
           />
           {title}
         </h2>
-        {subtitle && <p className="mt-1 text-xs text-slate-600">{subtitle}</p>}
+        {subtitle && (
+          <p className="mt-0.5 text-[11px] leading-4 text-slate-500">
+            {subtitle}
+          </p>
+        )}
       </div>
-      <div className="px-4 py-4">{children}</div>
+      <div className="px-5 pb-5 pt-4">{children}</div>
     </section>
   );
 }
 
-function EmptyChart({ message }: { message: string }) {
+function ChartLegend({
+  items,
+}: {
+  items: { label: string; color: string }[];
+}) {
   return (
-    <div className="flex h-[240px] items-center justify-center text-sm text-slate-500">
-      {message}
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5">
+      {items.map((item) => (
+        <span
+          key={item.label}
+          className="flex items-center gap-1.5 text-xs font-medium text-slate-600"
+        >
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: item.color }}
+          />
+          {item.label}
+        </span>
+      ))}
     </div>
   );
 }
@@ -169,7 +221,7 @@ function DonutLegend({
   items: { label: string; count: number; color: string }[];
 }) {
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+    <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
       {items.map((item) => (
         <li
           key={item.label}
@@ -188,6 +240,45 @@ function DonutLegend({
     </ul>
   );
 }
+
+function DonutCenter({
+  total,
+  label,
+  colors,
+}: {
+  total: number;
+  label: string;
+  colors: ChartColors;
+}) {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+      <span
+        className="text-2xl font-bold tabular-nums"
+        style={{ color: colors.text }}
+      >
+        {total}
+      </span>
+      <span className="text-[10px] font-semibold uppercase tracking-wide">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+function EmptyChart({ message, height = 260 }: { message: string; height?: number }) {
+  return (
+    <div
+      className="flex items-center justify-center text-sm text-slate-500"
+      style={{ height }}
+    >
+      {message}
+    </div>
+  );
+}
+
+const AXIS_PROPS = {
+  tickLine: false,
+} as const;
 
 export default function OperationalAnalytics({
   deliveryTrend,
@@ -219,23 +310,28 @@ export default function OperationalAnalytics({
     0,
   );
 
+  const axisTick = { ...AXIS_TICK, fill: colors.muted };
+  const axisLine = { stroke: colors.border };
+
   const statusSlices = STATUS_ORDER.map((status) => ({
     name: formatStatus(status),
     value: statusCounts[status] ?? 0,
     color: STATUS_COLORS[status] ?? colors.neutral,
   })).filter((slice) => slice.value > 0);
 
+  const riskColor = (key: string) =>
+    key === "HIGH"
+      ? colors.danger
+      : key === "MEDIUM"
+        ? colors.warning
+        : key === "LOW"
+          ? colors.success
+          : colors.neutral;
+
   const riskSlices = RISK_ORDER.map((entry) => ({
     name: entry.label,
     value: riskCounts[entry.key],
-    color:
-      entry.key === "HIGH"
-        ? colors.danger
-        : entry.key === "MEDIUM"
-          ? colors.warning
-          : entry.key === "LOW"
-            ? colors.success
-            : colors.neutral,
+    color: riskColor(entry.key),
   })).filter((slice) => slice.value > 0);
 
   const recoveryRows = recoveryTrend.map((week) => ({
@@ -246,6 +342,15 @@ export default function OperationalAnalytics({
     insufficientData: week.outcomes.insufficientData,
   }));
 
+  const outcomeColor = (key: RecoveryOutcome) =>
+    key === "successful"
+      ? colors.success
+      : key === "monitoring"
+        ? colors.warning
+        : key === "unresolved"
+          ? colors.danger
+          : colors.neutral;
+
   return (
     <div className="grid gap-5">
       <ChartCard
@@ -255,70 +360,102 @@ export default function OperationalAnalytics({
         {trendTotal === 0 ? (
           <EmptyChart message="No delivered or failed deliveries recorded in this period." />
         ) : (
-          <ResponsiveContainer width="100%" height={260}>
-            <LineChart
-              data={deliveryTrend}
-              margin={{ top: 8, right: 12, left: -18, bottom: 0 }}
-            >
-              <CartesianGrid
-                stroke={colors.border}
-                strokeDasharray="3 3"
-                vertical={false}
-              />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: colors.muted }}
-                tickLine={false}
-                axisLine={false}
-                interval="preserveStartEnd"
-                minTickGap={24}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: colors.muted }}
-                tickLine={false}
-                axisLine={false}
-                allowDecimals={false}
-                width={32}
-              />
-              <Tooltip
-                content={
-                  <ChartTooltip
-                    colors={colors}
-                  />
-                }
-                cursor={{ stroke: colors.border }}
-              />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line
-                type="monotone"
-                dataKey="delivered"
-                name="Delivered"
-                stroke={colors.primary}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="late"
-                name="Late"
-                stroke={colors.warning}
-                strokeWidth={2}
-                strokeDasharray="4 3"
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="failed"
-                name="Failed"
-                stroke={colors.danger}
-                strokeWidth={2}
-                dot={false}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <>
+            <ResponsiveContainer width="100%" height={300}>
+              <ComposedChart
+                data={deliveryTrend}
+                margin={{ top: 12, right: 20, left: -14, bottom: 4 }}
+              >
+                <defs>
+                  <linearGradient id="truxera-delivered-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={colors.primary} stopOpacity={0.22} />
+                    <stop offset="100%" stopColor={colors.primary} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  stroke={colors.border}
+                  strokeDasharray="3 6"
+                  strokeOpacity={0.7}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey="label"
+                  tick={axisTick}
+                  axisLine={axisLine}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                  minTickGap={32}
+                  padding={{ left: 8, right: 8 }}
+                />
+                <YAxis
+                  tick={axisTick}
+                  axisLine={axisLine}
+                  tickLine={false}
+                  allowDecimals={false}
+                  width={40}
+                  tickMargin={8}
+                />
+                <Tooltip
+                  content={<ChartTooltip colors={colors} />}
+                  cursor={{
+                    stroke: colors.border,
+                    strokeDasharray: "4 4",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="delivered"
+                  name="Delivered"
+                  stroke={colors.primary}
+                  strokeWidth={2.5}
+                  fill="url(#truxera-delivered-fill)"
+                  dot={false}
+                  activeDot={{
+                    r: 4,
+                    strokeWidth: 2,
+                    stroke: colors.surface,
+                  }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="late"
+                  name="Late"
+                  stroke={colors.warning}
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                  dot={false}
+                  activeDot={{
+                    r: 4,
+                    strokeWidth: 2,
+                    stroke: colors.surface,
+                  }}
+                  isAnimationActive={false}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="failed"
+                  name="Failed"
+                  stroke={colors.danger}
+                  strokeWidth={2}
+                  dot={false}
+                  activeDot={{
+                    r: 4,
+                    strokeWidth: 2,
+                    stroke: colors.surface,
+                  }}
+                  isAnimationActive={false}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+            <ChartLegend
+              items={[
+                { label: "Delivered", color: colors.primary },
+                { label: "Late", color: colors.warning },
+                { label: "Failed", color: colors.danger },
+              ]}
+            />
+          </>
         )}
       </ChartCard>
 
@@ -328,30 +465,41 @@ export default function OperationalAnalytics({
           subtitle="Current status distribution across all recorded deliveries"
         >
           {statusTotal === 0 ? (
-            <EmptyChart message="No deliveries recorded yet." />
+            <EmptyChart
+              message="No deliveries recorded yet."
+              height={230}
+            />
           ) : (
             <>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie
-                    data={statusSlices}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={2}
-                    strokeWidth={0}
-                    isAnimationActive={false}
-                  >
-                    {statusSlices.map((slice) => (
-                      <Cell key={slice.name} fill={slice.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={<ChartTooltip colors={colors} />}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="relative mx-auto w-full max-w-[240px]">
+                <ResponsiveContainer width="100%" height={210}>
+                  <PieChart>
+                    <Pie
+                      data={statusSlices}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={62}
+                      outerRadius={92}
+                      paddingAngle={2}
+                      cornerRadius={3}
+                      strokeWidth={0}
+                      isAnimationActive={false}
+                    >
+                      {statusSlices.map((slice) => (
+                        <Cell key={slice.name} fill={slice.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      content={<ChartTooltip colors={colors} />}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <DonutCenter
+                  total={statusTotal}
+                  label="deliveries"
+                  colors={colors}
+                />
+              </div>
               <DonutLegend
                 items={STATUS_ORDER.map((status) => ({
                   label: formatStatus(status),
@@ -368,42 +516,46 @@ export default function OperationalAnalytics({
           subtitle="Snapshot of assessed risk across active deliveries — not a historical trend"
         >
           {riskTotal === 0 ? (
-            <EmptyChart message="No active deliveries to assess." />
+            <EmptyChart
+              message="No active deliveries to assess."
+              height={230}
+            />
           ) : (
             <>
-              <ResponsiveContainer width="100%" height={200}>
-                <PieChart>
-                  <Pie
-                    data={riskSlices}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={80}
-                    paddingAngle={2}
-                    strokeWidth={0}
-                    isAnimationActive={false}
-                  >
-                    {riskSlices.map((slice) => (
-                      <Cell key={slice.name} fill={slice.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    content={<ChartTooltip colors={colors} />}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
+              <div className="relative mx-auto w-full max-w-[240px]">
+                <ResponsiveContainer width="100%" height={210}>
+                  <PieChart>
+                    <Pie
+                      data={riskSlices}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={62}
+                      outerRadius={92}
+                      paddingAngle={2}
+                      cornerRadius={3}
+                      strokeWidth={0}
+                      isAnimationActive={false}
+                    >
+                      {riskSlices.map((slice) => (
+                        <Cell key={slice.name} fill={slice.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      content={<ChartTooltip colors={colors} />}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <DonutCenter
+                  total={riskTotal}
+                  label="active"
+                  colors={colors}
+                />
+              </div>
               <DonutLegend
                 items={RISK_ORDER.map((entry) => ({
                   label: entry.label,
                   count: riskCounts[entry.key],
-                  color:
-                    entry.key === "HIGH"
-                      ? colors.danger
-                      : entry.key === "MEDIUM"
-                        ? colors.warning
-                        : entry.key === "LOW"
-                          ? colors.success
-                          : colors.neutral,
+                  color: riskColor(entry.key),
                 }))}
               />
             </>
@@ -415,60 +567,70 @@ export default function OperationalAnalytics({
           subtitle="Reassignment actions per week with recorded outcomes — last 8 weeks"
         >
           {recoveryActions === 0 ? (
-            <EmptyChart message="No recovery actions recorded in this period." />
+            <EmptyChart
+              message="No recovery actions recorded in this period."
+              height={260}
+            />
           ) : (
-            <ResponsiveContainer width="100%" height={260}>
-              <BarChart
-                data={recoveryRows}
-                margin={{ top: 8, right: 12, left: -18, bottom: 0 }}
-              >
-                <CartesianGrid
-                  stroke={colors.border}
-                  strokeDasharray="3 3"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 11, fill: colors.muted }}
-                  tickLine={false}
-                  axisLine={false}
-                />
-                <YAxis
-                  tick={{ fontSize: 11, fill: colors.muted }}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                  width={32}
-                />
-                <Tooltip
-                  content={
-                    <ChartTooltip
-                      colors={colors}
-                    />
-                  }
-                  cursor={{ fill: colors.border, fillOpacity: 0.3 }}
-                />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                {OUTCOME_ORDER.map((outcome) => (
-                  <Bar
-                    key={outcome.key}
-                    dataKey={outcome.key}
-                    name={outcome.label}
-                    stackId="outcomes"
-                    fill={
-                      outcome.key === "successful"
-                        ? colors.success
-                        : outcome.key === "monitoring"
-                          ? colors.warning
-                          : outcome.key === "unresolved"
-                            ? colors.danger
-                            : colors.neutral
-                    }
-                    isAnimationActive={false}
+            <>
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart
+                  data={recoveryRows}
+                  margin={{ top: 12, right: 12, left: -18, bottom: 4 }}
+                  barCategoryGap="28%"
+                >
+                  <CartesianGrid
+                    stroke={colors.border}
+                    strokeDasharray="3 6"
+                    strokeOpacity={0.7}
+                    vertical={false}
                   />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
+                  <XAxis
+                    dataKey="label"
+                    tick={axisTick}
+                    axisLine={axisLine}
+                    tickLine={false}
+                    tickMargin={8}
+                  />
+                  <YAxis
+                    tick={axisTick}
+                    axisLine={axisLine}
+                    tickLine={false}
+                    allowDecimals={false}
+                    width={36}
+                    tickMargin={8}
+                  />
+                  <Tooltip
+                    content={<ChartTooltip colors={colors} />}
+                    cursor={{
+                      fill: colors.primarySoft,
+                    }}
+                  />
+                  {OUTCOME_ORDER.map((outcome, index) => (
+                    <Bar
+                      key={outcome.key}
+                      dataKey={outcome.key}
+                      name={outcome.label}
+                      stackId="outcomes"
+                      fill={outcomeColor(outcome.key)}
+                      maxBarSize={44}
+                      radius={
+                        index === OUTCOME_ORDER.length - 1
+                          ? [5, 5, 0, 0]
+                          : [0, 0, 0, 0]
+                      }
+                      isAnimationActive={false}
+                    />
+                  ))}
+                </BarChart>
+              </ResponsiveContainer>
+              <ChartLegend
+                items={OUTCOME_ORDER.map((outcome) => ({
+                  label: outcome.label,
+                  color: outcomeColor(outcome.key),
+                }))}
+              />
+            </>
           )}
         </ChartCard>
       </div>
