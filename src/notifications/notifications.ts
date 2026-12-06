@@ -305,7 +305,7 @@ export async function getNotificationsForOrganization(input: {
         title: "Trial ending soon",
         body: `Your trial ends on ${subscription.trialEndAt.toISOString().slice(0, 10)}. Choose a plan to keep full access.`,
         href: `/dashboard/billing?${orgQuery}`,
-        updatedAt: subscription.trialEndAt.toISOString(),
+        updatedAt: subscription.updatedAt.toISOString(),
         tone: "info",
       });
     }
