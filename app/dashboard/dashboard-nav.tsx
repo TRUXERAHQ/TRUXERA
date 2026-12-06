@@ -277,10 +277,11 @@ function DashboardNav({
     setActiveTheme(id);
   };
   const isDarkTheme =
+    activeTheme === "light" ||
     activeTheme === "dark" ||
     activeTheme === "binance" ||
     activeTheme === "terminal";
-  const toggleTheme = () => applyTheme(isDarkTheme ? "light" : "dark");
+  const toggleTheme = () => applyTheme(isDarkTheme ? "purple" : "dark");
 
   // Lock background scrolling while the mobile drawer is open. The drawer is
   // portaled to document.body so it escapes the header's backdrop-filter
@@ -652,9 +653,11 @@ function DashboardNav({
             <button
               type="button"
               aria-label={
-                isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
+                isDarkTheme
+                  ? "Switch to Classic Purple theme"
+                  : "Switch to TRUXERA Dark theme"
               }
-              title={isDarkTheme ? "Light theme" : "Dark theme"}
+              title={isDarkTheme ? "Classic Purple" : "TRUXERA Dark"}
               onClick={toggleTheme}
               className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
             >
@@ -754,9 +757,11 @@ function DashboardNav({
           <button
             type="button"
             aria-label={
-              isDarkTheme ? "Switch to light theme" : "Switch to dark theme"
+              isDarkTheme
+                ? "Switch to Classic Purple theme"
+                : "Switch to TRUXERA Dark theme"
             }
-            title={isDarkTheme ? "Light theme" : "Dark theme"}
+            title={isDarkTheme ? "Classic Purple" : "TRUXERA Dark"}
             onClick={toggleTheme}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] transition-colors hover:bg-[var(--nav-hover-bg)]"
           >
