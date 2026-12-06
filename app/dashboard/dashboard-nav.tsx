@@ -260,7 +260,7 @@ function DashboardNav({
 
   useEffect(() => {
     setMounted(true);
-    setActiveTheme(document.documentElement.dataset.theme || "light");
+    setActiveTheme(document.documentElement.dataset.theme || "dark");
     setControlsTarget(document.getElementById("truxera-mobile-controls"));
     setStripTarget(document.getElementById("truxera-mobile-navstrip"));
     setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
@@ -545,7 +545,7 @@ function DashboardNav({
             ? mobileLinkClass(active)
             : `flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary)]"
+                  ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary-text)]"
                   : "text-[var(--nav-item-text)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]"
               }`
         }
@@ -627,7 +627,7 @@ function DashboardNav({
                         onClick={() => setOpenMenu(null)}
                         className={`flex items-center gap-2 px-3.5 py-2 text-sm transition-colors ${
                           childActive
-                            ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary)]"
+                            ? "bg-[var(--primary-soft)] font-semibold text-[var(--primary-text)]"
                             : "text-[var(--text)] hover:bg-[var(--nav-hover-bg)]"
                         }`}
                       >
