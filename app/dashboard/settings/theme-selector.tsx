@@ -5,9 +5,9 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 export const THEMES = [
   {
     id: "light",
-    label: "TRUXERA Light",
-    description: "Clean enterprise light theme",
-    swatch: ["#F8FAFC", "#FFFFFF", "#CCFF00"],
+    label: "TRUXERA Neon",
+    description: "Dark command center with neon accents",
+    swatch: ["#070B14", "#0F172A", "#CCFF00"],
     isDefault: false,
   },
   {
