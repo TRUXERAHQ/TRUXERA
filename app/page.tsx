@@ -267,16 +267,10 @@ function KpiCard({
       </div>
       <div
         className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-4xl ${
-          danger ? "text-red-600" : valueClass
+          danger ? "text-[#dc2626]" : valueClass
         }`}
       >
-        {danger ? (
-          <span className="inline-flex items-center rounded-lg bg-red-600 px-3 py-1 text-white shadow-sm">
-            {children}
-          </span>
-        ) : (
-          children
-        )}
+        {children}
       </div>
       {meter && (
         <div
@@ -1171,10 +1165,8 @@ async function Dashboard({ searchParams }: HomeProps) {
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 High risk
               </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums">
-                <span className="inline-flex items-center rounded-md bg-red-600 px-2 py-0.5 text-white">
-                  {activeRiskSummary.HIGH}
-                </span>
+              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[#dc2626]">
+                {activeRiskSummary.HIGH}
               </dd>
             </div>
             <div className="rounded-lg border border-indigo-100 bg-white/80 px-2.5 py-2 text-center">
