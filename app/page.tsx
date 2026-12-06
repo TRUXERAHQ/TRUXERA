@@ -15,9 +15,6 @@ import {
   getDashboardMetrics,
   getTruckCapacityUtilizationPercent,
 } from "@/src/dashboard/dashboard-metrics";
-import { buildOperationalAnalytics } from "@/src/dashboard/analytics";
-import { buildDailyDeliveryInputs } from "./dashboard/report-data";
-import OperationalAnalytics from "./dashboard/analytics-charts";
 import { signOutUser } from "./auth-actions";
 import LandingPage from "./landing";
 import { checkOperationalAccess } from "@/src/billing/subscription-gate";
@@ -414,23 +411,6 @@ async function Dashboard({ searchParams }: HomeProps) {
   activeRiskSummary.insufficientData += activeDeliveries.filter(
     (delivery) => !riskAnalyses.has(delivery.id),
   ).length;
-  const analytics =
-    operationalBoard && data.organization
-      ? buildOperationalAnalytics({
-          deliveries: buildDailyDeliveryInputs(
-            operationalBoard,
-            data.organization.id,
-            timeZone,
-            new Map(
-              [...riskAnalyses].map(([deliveryId, analysis]) => [
-                deliveryId,
-                { riskLevel: analysis.riskLevel },
-              ]),
-            ),
-          ),
-          timezone: timeZone,
-        })
-      : null;
   const highRiskDeliveries = activeDeliveries.filter(
     (delivery) => riskAnalyses.get(delivery.id)?.riskLevel === "HIGH",
   );
@@ -672,32 +652,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           </div>
         )}
       </div>
-
-      {/* Operational analytics — recorded data only */}
-      {analytics && (
-        <section className="mt-4">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-indigo-700">
-              Operational analytics
-            </h2>
-            <p className="text-xs text-slate-500">
-              Recorded operational data · {analytics.trendDays}-day trend ·{" "}
-              {analytics.recoveryWeeks}-week recovery window
-            </p>
-          </div>
-          <OperationalAnalytics
-            deliveryTrend={analytics.deliveryTrend}
-            recoveryTrend={analytics.recoveryTrend}
-            statusCounts={metrics.deliveryStatusCounts}
-            riskCounts={{
-              HIGH: activeRiskSummary.HIGH,
-              MEDIUM: activeRiskSummary.MEDIUM,
-              LOW: activeRiskSummary.LOW,
-              INSUFFICIENT: activeRiskSummary.insufficientData,
-            }}
-          />
-        </section>
-      )}
 
       {/* Main operations workspace: fleet rail | attention + delivery monitor | recovery intelligence */}
       <div className="mt-4 grid gap-5 xl:grid-cols-12">
