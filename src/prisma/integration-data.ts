@@ -34,6 +34,11 @@ import {
   SAMSARA_PROVIDER_KEY,
 } from "@/src/integrations/connectors/samsara";
 import { samsaraFleetEntityExtractor } from "@/src/integrations/connectors/samsara-normalize";
+import {
+  MOTIVE_EXPECTED_SYNC_INTERVAL_MINUTES,
+  MOTIVE_PROVIDER_KEY,
+} from "@/src/integrations/connectors/motive";
+import { motiveFleetEntityExtractor } from "@/src/integrations/connectors/motive-normalize";
 import { registerFleetEntityExtractor } from "@/src/integrations/signals/entity-link";
 import { registerSignalPolicy } from "@/src/integrations/signals/policy";
 import { createConnectedDataRepository } from "@/src/integrations/materialize/connected-data";
@@ -55,14 +60,19 @@ registerProviderSyncInterval(
   SAMSARA_PROVIDER_KEY,
   SAMSARA_EXPECTED_SYNC_INTERVAL_MINUTES,
 );
+registerProviderSyncInterval(
+  MOTIVE_PROVIDER_KEY,
+  MOTIVE_EXPECTED_SYNC_INTERVAL_MINUTES,
+);
 registerFleetEntityExtractor(SAMSARA_PROVIDER_KEY, samsaraFleetEntityExtractor);
+registerFleetEntityExtractor(MOTIVE_PROVIDER_KEY, motiveFleetEntityExtractor);
 for (const kind of [
   "VEHICLE_LOCATION",
   "VEHICLE_MOTION_STATE",
   "DRIVER_DUTY_STATUS",
 ]) {
   registerSignalPolicy(kind, {
-    precedence: [SAMSARA_PROVIDER_KEY],
+    precedence: [SAMSARA_PROVIDER_KEY, MOTIVE_PROVIDER_KEY],
     maxSourceAgeMinutes: 60,
     preferFreshness: true,
   });
