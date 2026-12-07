@@ -5,6 +5,7 @@ import {
   credentialHint,
   parseIntegrationCredentialInput,
 } from "../src/integrations/auth.ts";
+import { buildConnectConfig } from "../app/dashboard/settings/integration-config.ts";
 
 const actionsSource = readFileSync(
   new URL("../app/dashboard/settings/integration-actions.ts", import.meta.url),
@@ -118,4 +119,83 @@ test("panel exposes connect, sync now, and disconnect actions", () => {
   assert.match(panelSource, /Sync now/);
   assert.match(panelSource, /Confirm disconnect/);
   assert.match(panelSource, /router\.refresh\(\)/);
+});
+
+test("McLeod connect config defaults to sandbox base URL and tenant 2", () => {
+  const result = buildConnectConfig("mcleod-track-and-trace", {});
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(
+      result.config?.baseUrl,
+      "https://api.mcleodsoftware.com/trackandtrace-sandbox",
+    );
+    assert.equal(result.config?.tenantId, "2");
+  }
+});
+
+test("McLeod production environment requires a tenant ID", () => {
+  const missing = buildConnectConfig("mcleod-track-and-trace", {
+    environment: "production",
+    tenantId: "",
+  });
+  assert.equal(missing.ok, false);
+
+  const result = buildConnectConfig("mcleod-track-and-trace", {
+    environment: "production",
+    tenantId: "acme-transport",
+  });
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(
+      result.config?.baseUrl,
+      "https://api.mcleodsoftware.com/trackandtrace",
+    );
+    assert.equal(result.config?.tenantId, "acme-transport");
+  }
+});
+
+test("McLeod connect config rejects invalid environment and tenant values", () => {
+  assert.equal(
+    buildConnectConfig("mcleod-track-and-trace", { environment: "staging" })
+      .ok,
+    false,
+  );
+  assert.equal(
+    buildConnectConfig("mcleod-track-and-trace", {
+      environment: "sandbox",
+      tenantId: "bad tenant!",
+    }).ok,
+    false,
+  );
+});
+
+test("non-McLeod providers get no config and reject config options", () => {
+  const samsara = buildConnectConfig("samsara", {});
+  assert.equal(samsara.ok, true);
+  if (samsara.ok) assert.equal(samsara.config, undefined);
+
+  assert.equal(
+    buildConnectConfig("samsara", { environment: "production" }).ok,
+    false,
+  );
+});
+
+test("connect action validates config server-side and passes it through", () => {
+  assert.match(actionsSource, /buildConnectConfig\(providerKey/);
+  assert.match(actionsSource, /config: connectConfig\.config/);
+  assert.doesNotMatch(actionsSource, /baseUrl.*input\./);
+});
+
+test("panel renders McLeod environment and tenant fields only for McLeod", () => {
+  assert.match(panelSource, /providerKey === "mcleod-track-and-trace"/);
+  assert.match(panelSource, /Sandbox \(demo data\)/);
+  assert.match(panelSource, /Production/);
+  assert.match(panelSource, /environment: mcleodEnvironment/);
+  assert.match(panelSource, /tenantId: mcleodTenantId/);
+});
+
+test("reconnect path persists updated integration config", () => {
+  const fnStart = dataSource.indexOf("connectIntegrationWithApiToken");
+  const fnBody = dataSource.slice(fnStart, fnStart + 14000);
+  assert.match(fnBody, /config: serializeJsonColumn\(input\.config\)/);
 });

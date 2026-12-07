@@ -9,6 +9,7 @@ import {
   listSyncRunsForIntegration,
   runSyncForIntegration,
 } from "@/src/prisma/integration-data";
+import { buildConnectConfig } from "./integration-config";
 
 export type IntegrationConnectResult = {
   ok: boolean;
@@ -62,6 +63,8 @@ export async function connectIntegrationTokenAction(input: {
   providerKey: unknown;
   apiToken: unknown;
   apiKey?: unknown;
+  environment?: unknown;
+  tenantId?: unknown;
 }): Promise<IntegrationConnectResult> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
@@ -81,11 +84,18 @@ export async function connectIntegrationTokenAction(input: {
     return { ok: false, error: "Enter the provider API token." };
   }
 
+  const connectConfig = buildConnectConfig(providerKey, {
+    environment: input.environment,
+    tenantId: input.tenantId,
+  });
+  if (!connectConfig.ok) return { ok: false, error: connectConfig.error };
+
   const result = await connectIntegrationWithApiToken(
     session.user.id,
     organizationId,
     {
       providerKey,
+      config: connectConfig.config,
       credential: {
         authKind: "API_KEY_BEARER",
         apiKey: apiKey || apiToken,

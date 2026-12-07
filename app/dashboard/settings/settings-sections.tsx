@@ -1010,7 +1010,9 @@ export default function SettingsSections({
                         tokenHelp={
                           connector.key === "samsara"
                             ? "In Samsara, create an API token (Settings → API Tokens) with read-only access to vehicles/assets, drivers, vehicle stats (GPS location and engine state), and HOS/ELD compliance data where available."
-                            : `Paste a read-only API token issued by ${connector.displayName} for this workspace.`
+                            : connector.key === "mcleod-track-and-trace"
+                              ? "Enter the API key and bearer token issued for your McLeod Track & Trace API product, and select the environment and tenant ID that issued them. The token is stored encrypted and never shown again."
+                              : `Paste a read-only API token issued by ${connector.displayName} for this workspace.`
                         }
                         integration={integration ?? null}
                       />

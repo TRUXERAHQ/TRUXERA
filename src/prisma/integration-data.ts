@@ -786,7 +786,15 @@ export async function connectIntegrationWithApiToken(
   );
   if (!stored.ok) return stored;
 
-  const config = parseJsonColumn(existing.config);
+  // Non-secret provider options (e.g. McLeod tenant/environment) are part of
+  // the connection configuration, so a reconnect may update them.
+  let config = parseJsonColumn(existing.config);
+  if (input.config && Object.keys(input.config).length > 0) {
+    config = input.config;
+    await db.orm.public.Integration.where({ id: existing.id }).update({
+      config: serializeJsonColumn(input.config),
+    });
+  }
   let connected = true;
   let verifyDetail: string | null = null;
   if (connector.verifyConnection) {

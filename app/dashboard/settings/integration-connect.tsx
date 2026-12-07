@@ -44,6 +44,10 @@ export default function IntegrationConnectPanel({
   const [mode, setMode] = useState<"idle" | "connect" | "disconnect">("idle");
   const [apiToken, setApiToken] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [mcleodEnvironment, setMcLeodEnvironment] = useState<
+    "sandbox" | "production"
+  >("sandbox");
+  const [mcleodTenantId, setMcLeodTenantId] = useState("2");
   const [message, setMessage] = useState<{
     tone: "success" | "error";
     text: string;
@@ -71,6 +75,12 @@ export default function IntegrationConnectPanel({
         providerKey,
         apiToken,
         apiKey,
+        ...(providerKey === "mcleod-track-and-trace"
+          ? {
+              environment: mcleodEnvironment,
+              tenantId: mcleodTenantId,
+            }
+          : {}),
       });
       setApiToken("");
       setApiKey("");
@@ -258,6 +268,56 @@ export default function IntegrationConnectPanel({
               placeholder="Optional"
             />
           </div>
+          {providerKey === "mcleod-track-and-trace" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor={`${providerKey}-environment`}
+                  className={labelClass}
+                >
+                  Environment
+                </label>
+                <select
+                  id={`${providerKey}-environment`}
+                  value={mcleodEnvironment}
+                  onChange={(event) =>
+                    setMcLeodEnvironment(
+                      event.target.value as "sandbox" | "production",
+                    )
+                  }
+                  className={inputClass}
+                >
+                  <option value="sandbox">Sandbox (demo data)</option>
+                  <option value="production">Production</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor={`${providerKey}-tenant-id`}
+                  className={labelClass}
+                >
+                  Tenant ID
+                  {mcleodEnvironment === "production" && (
+                    <span className="text-rose-600"> *</span>
+                  )}
+                </label>
+                <input
+                  id={`${providerKey}-tenant-id`}
+                  type="text"
+                  autoComplete="off"
+                  value={mcleodTenantId}
+                  onChange={(event) => setMcLeodTenantId(event.target.value)}
+                  className={inputClass}
+                  placeholder={
+                    mcleodEnvironment === "production"
+                      ? "Your McLeod tenant ID"
+                      : "2"
+                  }
+                  required={mcleodEnvironment === "production"}
+                />
+              </div>
+            </div>
+          )}
           <p className="text-xs leading-5 text-slate-500">{tokenHelp}</p>
           <p className="text-xs leading-5 text-slate-500">
             The token is verified against {displayName}, stored encrypted, and
