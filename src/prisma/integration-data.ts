@@ -642,6 +642,226 @@ export async function storeIntegrationCredential(
   }
 }
 
+/**
+ * Connects an organization to a provider with a customer-supplied API
+ * token (non-OAuth credential kinds such as API_KEY_BEARER). Reuses the
+ * existing connection row, AES-256-GCM credential vault, connection
+ * verification, and initial sync pipeline. Never creates a second
+ * Integration row for the same provider; ERROR/CONNECTING/DISCONNECTED
+ * rows are re-verified in place so a bad token can be replaced safely.
+ */
+export async function connectIntegrationWithApiToken(
+  userId: string,
+  organizationId: string,
+  input: {
+    providerKey: string;
+    credential?: unknown;
+    displayName?: string;
+    config?: Record<string, unknown>;
+  },
+): Promise<
+  OperationResult<{
+    integration: IntegrationSummary;
+    sync: {
+      runId: string;
+      status: string;
+      recordsSeen: number;
+      recordsCreated: number;
+      recordsUpdated: number;
+      recordsFailed: number;
+    } | null;
+    verifyDetail: string | null;
+  }>
+> {
+  const membership = await authorizeOrgAdmin(userId, organizationId);
+  if (!membership) {
+    return {
+      ok: false,
+      error: "Only organization owners and admins can manage integrations.",
+    };
+  }
+
+  const connector = getConnector(input.providerKey);
+  if (!connector) {
+    return {
+      ok: false,
+      error: `No connector is registered for provider "${input.providerKey}".`,
+    };
+  }
+  const descriptor = connector.descriptor;
+
+  const parsed = parseIntegrationCredentialInput(
+    input.credential as Parameters<typeof parseIntegrationCredentialInput>[0],
+  );
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const credential = parsed.credential;
+  if (credential.kind === "OAUTH2") {
+    return {
+      ok: false,
+      error: "OAuth connections must use the provider sign-in flow.",
+    };
+  }
+  if (!descriptor.auth.kinds.includes(credential.kind)) {
+    return {
+      ok: false,
+      error: `Provider "${descriptor.displayName}" does not support ${credential.kind} authentication.`,
+    };
+  }
+
+  await connectDatabase();
+
+  const rows = await db.orm.public.Integration.where({
+    organizationId,
+    providerKey: descriptor.key,
+  }).all();
+  const existing =
+    rows.find((row) => row.status !== "DISCONNECTED") ?? rows[0] ?? null;
+
+  if (!existing) {
+    const created = await createIntegrationConnection(
+      userId,
+      organizationId,
+      {
+        providerKey: descriptor.key,
+        displayName: input.displayName,
+        config: input.config,
+        credential: input.credential,
+      },
+    );
+    if (!created.ok) return created;
+    const integration = created.value;
+    if (integration.status !== "CONNECTED") {
+      return {
+        ok: true,
+        value: {
+          integration,
+          sync: null,
+          verifyDetail: integration.lastSyncError,
+        },
+      };
+    }
+    const sync = await runSyncForIntegration(
+      userId,
+      organizationId,
+      integration.id,
+      "INITIAL",
+    );
+    const refreshed = await getIntegrationForOrganization(
+      userId,
+      organizationId,
+      integration.id,
+    );
+    if (!refreshed) {
+      return { ok: false, error: "Integration state could not be reloaded." };
+    }
+    return {
+      ok: true,
+      value: {
+        integration: refreshed,
+        sync: sync.ok ? sync.value : null,
+        verifyDetail: null,
+      },
+    };
+  }
+
+  if (["CONNECTED", "SYNCING", "DEGRADED"].includes(existing.status)) {
+    return {
+      ok: false,
+      error: `"${descriptor.displayName}" is already connected. Disconnect it before replacing credentials.`,
+    };
+  }
+
+  if (existing.status === "DISCONNECTED") {
+    await db.orm.public.Integration.where({ id: existing.id }).update({
+      status: "CONNECTING",
+      lastSyncError: null,
+    });
+  }
+
+  const stored = await storeIntegrationCredential(
+    userId,
+    organizationId,
+    existing.id,
+    input.credential,
+  );
+  if (!stored.ok) return stored;
+
+  const config = parseJsonColumn(existing.config);
+  let connected = true;
+  let verifyDetail: string | null = null;
+  if (connector.verifyConnection) {
+    try {
+      const check = await connector.verifyConnection({
+        organizationId,
+        integrationId: existing.id,
+        providerKey: descriptor.key,
+        config,
+        credential,
+      });
+      connected = check.ok;
+      verifyDetail = check.ok
+        ? null
+        : (check.detail ?? "Connection check failed.");
+    } catch (error) {
+      connected = false;
+      verifyDetail = toSafeIntegrationError(error).message;
+    }
+  }
+
+  await db.orm.public.Integration.where({ id: existing.id }).update({
+    status: connected ? "CONNECTED" : "ERROR",
+    lastSyncError: verifyDetail,
+  });
+  await recordIntegrationEvent(db, {
+    organizationId,
+    integrationId: existing.id,
+    actorUserId: userId,
+    kind: "CONFIG_UPDATED",
+    message: connected
+      ? `Integration "${existing.displayName}" reconnected with updated credentials.`
+      : `Connection check failed for "${existing.displayName}": ${verifyDetail}`,
+    metadata: { providerKey: descriptor.key, connected },
+  });
+
+  if (!connected) {
+    const refreshed = await getIntegrationForOrganization(
+      userId,
+      organizationId,
+      existing.id,
+    );
+    if (!refreshed) {
+      return { ok: false, error: "Integration state could not be reloaded." };
+    }
+    return {
+      ok: true,
+      value: { integration: refreshed, sync: null, verifyDetail },
+    };
+  }
+
+  const sync = await runSyncForIntegration(
+    userId,
+    organizationId,
+    existing.id,
+    "INITIAL",
+  );
+  const refreshed = await getIntegrationForOrganization(
+    userId,
+    organizationId,
+    existing.id,
+  );
+  if (!refreshed) {
+    return { ok: false, error: "Integration state could not be reloaded." };
+  }
+  return {
+    ok: true,
+    value: {
+      integration: refreshed,
+      sync: sync.ok ? sync.value : null,
+      verifyDetail: null,
+    },
+  };
+}
+
 const OAUTH_PENDING_CONFIG_KEY = "oauthPending";
 
 function oauthPendingFromConfig(
