@@ -978,9 +978,9 @@ export default function SettingsSections({
                     </>
                   ) : (
                     <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
-                      Pending — no active connection. Provider credentials and
-                      approval are required before TRUXERA can sync. Status will
-                      update here once the connection is established.
+                      Pending — no active connection. Connect your
+                      organization&apos;s provider account to begin syncing
+                      data into TRUXERA.
                     </p>
                   )}
 
