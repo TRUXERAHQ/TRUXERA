@@ -248,9 +248,12 @@ export default function OnboardingWizard() {
   // Once the organization exists, arm the checkout form so the primary
   // CTA can submit it directly.
   useEffect(() => {
-    if (orgState.organizationId) {
-      setOrganizationId(orgState.organizationId);
-      autoCheckoutArmed.current = true;
+    const createdOrganizationId = orgState.organizationId;
+    if (createdOrganizationId) {
+      queueMicrotask(() => {
+        setOrganizationId(createdOrganizationId);
+        autoCheckoutArmed.current = true;
+      });
     }
   }, [orgState.organizationId]);
 

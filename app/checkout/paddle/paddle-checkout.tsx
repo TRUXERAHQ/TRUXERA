@@ -58,9 +58,9 @@ export default function PaddleCheckout({
         token: clientToken,
         eventCallback: onPaddleEvent,
       });
-      setInitialized(true);
+      queueMicrotask(() => setInitialized(true));
     } catch {
-      setFailed(true);
+      queueMicrotask(() => setFailed(true));
     }
   }, [clientToken, scriptLoaded, onPaddleEvent]);
 

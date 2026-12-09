@@ -259,11 +259,13 @@ function DashboardNav({
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-    setActiveTheme(document.documentElement.dataset.theme || "dark");
-    setControlsTarget(document.getElementById("truxera-mobile-controls"));
-    setStripTarget(document.getElementById("truxera-mobile-navstrip"));
-    setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
+    queueMicrotask(() => {
+      setMounted(true);
+      setActiveTheme(document.documentElement.dataset.theme || "dark");
+      setControlsTarget(document.getElementById("truxera-mobile-controls"));
+      setStripTarget(document.getElementById("truxera-mobile-navstrip"));
+      setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
+    });
   }, []);
 
   // Single theme toggle for the mobile header. Uses the same
@@ -320,7 +322,7 @@ function DashboardNav({
   }, [organizationId]);
 
   useEffect(() => {
-    void refreshUnreadCount();
+    queueMicrotask(() => void refreshUnreadCount());
   }, [refreshUnreadCount, pathname]);
 
   useEffect(() => {
