@@ -19,6 +19,7 @@ import { registerBuiltinConnectors } from "@/src/integrations/connectors";
 import { runIntegrationSync, type SyncBackend } from "@/src/integrations/sync";
 import {
   getOperationalMapper,
+  getProviderSyncIntervalMinutes,
   registerOperationalMapper,
   registerProviderSyncInterval,
 } from "@/src/integrations/materialize/registry";
@@ -50,7 +51,11 @@ import {
 } from "@/src/integrations/oauth";
 import { assertIntegrationSlotAvailable } from "./billing-entitlements";
 import { computeIntegrationHealth } from "@/src/integrations/lifecycle";
-import { toSafeIntegrationError } from "@/src/integrations/errors";
+import {
+  redactSecrets,
+  toSafeIntegrationError,
+} from "@/src/integrations/errors";
+import { pickSafeIntegrationConfig } from "@/src/integrations/staff-view";
 import type { ConnectorDescriptor } from "@/src/integrations/connector";
 import type { SyncTrigger } from "@/src/integrations/types";
 
@@ -1615,6 +1620,124 @@ export async function listIntegrationEventsForOrganization(
     metadata: parseJsonColumn(event.metadata),
     createdAt: event.createdAt.toISOString(),
   }));
+}
+
+/**
+ * Read-only integration detail for TRUXERA internal staff surfaces.
+ *
+ * INTENTIONALLY performs no organization-membership check: callers must
+ * already be authorized as TRUXERA staff (requireTruxeraStaff /
+ * resolveTruxeraStaffAccess). This is the cross-organization staff view —
+ * customer OWNER/ADMIN roles must never reach it. Only non-secret fields
+ * are returned: credential ciphertext/tokens are never selected, config is
+ * reduced to the STAFF_SAFE_CONFIG_KEYS whitelist, and error text passes
+ * through redaction before leaving the data layer.
+ */
+export async function getIntegrationDetailForStaff(integrationId: string) {
+  if (!isUuid(integrationId)) return null;
+  await connectDatabase();
+
+  const integration = await db.orm.public.Integration.where({
+    id: integrationId,
+  }).first();
+  if (!integration) return null;
+
+  const [organization, credential, runs, events, linkedRecords] =
+    await Promise.all([
+      db.orm.public.Organization.where({
+        id: integration.organizationId,
+      }).first(),
+      db.orm.public.IntegrationCredential.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .select("hint", "expiresAt", "revokedAt")
+        .first(),
+      db.orm.public.IntegrationSyncRun.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .orderBy((run) => run.startedAt.desc())
+        .limit(10)
+        .all(),
+      db.orm.public.IntegrationEvent.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .orderBy((event) => event.createdAt.desc())
+        .limit(20)
+        .all(),
+      countLinkedRecords(integration.organizationId, integration.id),
+    ]);
+
+  if (!organization) return null;
+
+  return {
+    integration: {
+      id: integration.id,
+      providerKey: integration.providerKey,
+      displayName: integration.displayName,
+      type: integration.type,
+      status: integration.status,
+      health: computeIntegrationHealth({
+        status: integration.status as never,
+        lastSuccessfulSyncAt: integration.lastSuccessfulSyncAt,
+        lastSyncError: integration.lastSyncError,
+        consecutiveFailures: integration.consecutiveFailures,
+      }),
+      authKind: integration.authKind,
+      createdAt: integration.createdAt.toISOString(),
+      updatedAt: integration.updatedAt.toISOString(),
+      lastSyncAt: integration.lastSyncAt?.toISOString() ?? null,
+      lastSuccessfulSyncAt:
+        integration.lastSuccessfulSyncAt?.toISOString() ?? null,
+      lastSyncError: integration.lastSyncError
+        ? redactSecrets(integration.lastSyncError).slice(0, 500)
+        : null,
+      consecutiveFailures: integration.consecutiveFailures,
+      recordsProcessed: integration.recordsProcessed,
+      recordsFailed: integration.recordsFailed,
+      linkedRecords,
+      expectedSyncIntervalMinutes: getProviderSyncIntervalMinutes(
+        integration.providerKey,
+      ),
+    },
+    organization: {
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+    },
+    credential: credential
+      ? {
+          hint: credential.hint,
+          expiresAt: credential.expiresAt?.toISOString() ?? null,
+          revokedAt: credential.revokedAt?.toISOString() ?? null,
+        }
+      : null,
+    config: pickSafeIntegrationConfig(parseJsonColumn(integration.config)),
+    syncRuns: runs.map((run) => ({
+      id: run.id,
+      trigger: run.trigger,
+      status: run.status,
+      recordsSeen: run.recordsSeen,
+      recordsCreated: run.recordsCreated,
+      recordsUpdated: run.recordsUpdated,
+      recordsFailed: run.recordsFailed,
+      errorCode: run.errorCode,
+      errorSummary: run.errorSummary
+        ? redactSecrets(run.errorSummary).slice(0, 300)
+        : null,
+      startedAt: run.startedAt.toISOString(),
+      finishedAt: run.finishedAt?.toISOString() ?? null,
+    })),
+    events: events.map((event) => ({
+      id: event.id,
+      kind: event.kind,
+      message: event.message,
+      metadata: parseJsonColumn(event.metadata),
+      createdAt: event.createdAt.toISOString(),
+    })),
+  };
 }
 
 export type WebhookIngestResult =
