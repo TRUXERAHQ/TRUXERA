@@ -5,6 +5,7 @@ import type { Models } from "@/src/prisma/contract";
 import { buttonSecondaryClass } from "../ui";
 import DashboardNav from "../dashboard-nav";
 import RememberOrganization from "../remember-organization";
+import { resolveTruxeraStaffAccess } from "@/src/auth/truxera-staff";
 
 export type ActiveSection =
   | "dashboard"
@@ -32,13 +33,17 @@ type Props = {
   hero?: ReactNode;
 };
 
-export default function TruckShell({
+export default async function TruckShell({
   organizations,
   organization,
   children,
   activeSection = "trucks",
   hero,
 }: Props) {
+  // Server-side staff check for the Admin nav entry only — the /admin
+  // routes re-verify via requireTruxeraStaff(); this flag merely controls
+  // visibility and is never treated as authorization.
+  const isTruxeraStaff = (await resolveTruxeraStaffAccess()).ok;
   const orgQuery = `organizationId=${encodeURIComponent(organization.id)}`;
   const sectionPath =
     activeSection === "dashboard" ? "/" : `/dashboard/${activeSection}`;
@@ -104,6 +109,7 @@ export default function TruckShell({
               orgQuery={orgQuery}
               organizationId={organization.id}
               activeSection={activeSection}
+              isTruxeraStaff={isTruxeraStaff}
             />
           )}
         </div>
@@ -119,6 +125,7 @@ export default function TruckShell({
                 orgQuery={orgQuery}
                 organizationId={organization.id}
                 activeSection={activeSection}
+                isTruxeraStaff={isTruxeraStaff}
               />
             </div>
           </div>
