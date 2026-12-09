@@ -1740,6 +1740,60 @@ export async function getIntegrationDetailForStaff(integrationId: string) {
   };
 }
 
+/**
+ * Read-only cross-organization integration list for TRUXERA internal staff.
+ *
+ * Same contract as getIntegrationDetailForStaff: callers must already be
+ * authorized as TRUXERA staff (requireTruxeraStaff). No membership checks —
+ * this is the intentional staff-wide view. Returns only non-secret summary
+ * fields; no credential, config, token, or hash columns are selected.
+ */
+export async function listIntegrationsForStaff() {
+  await connectDatabase();
+  const [integrations, organizations] = await Promise.all([
+    db.orm.public.Integration.orderBy((integration) =>
+      integration.createdAt.desc(),
+    ).all(),
+    db.orm.public.Organization.all(),
+  ]);
+  const orgById = new Map(
+    organizations.map((org) => [
+      org.id,
+      { id: org.id, name: org.name, slug: org.slug },
+    ]),
+  );
+  return integrations.flatMap((row) => {
+    const organization = orgById.get(row.organizationId);
+    if (!organization) return [];
+    return [
+      {
+        id: row.id,
+        organization,
+        providerKey: row.providerKey,
+        displayName: row.displayName,
+        type: row.type,
+        status: row.status,
+        health: computeIntegrationHealth({
+          status: row.status as never,
+          lastSuccessfulSyncAt: row.lastSuccessfulSyncAt,
+          lastSyncError: row.lastSyncError,
+          consecutiveFailures: row.consecutiveFailures,
+        }),
+        authKind: row.authKind,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        lastSyncAt: row.lastSyncAt?.toISOString() ?? null,
+        lastSuccessfulSyncAt:
+          row.lastSuccessfulSyncAt?.toISOString() ?? null,
+        consecutiveFailures: row.consecutiveFailures,
+        expectedSyncIntervalMinutes: getProviderSyncIntervalMinutes(
+          row.providerKey,
+        ),
+      },
+    ];
+  });
+}
+
 export type WebhookIngestResult =
   | {
       ok: true;
