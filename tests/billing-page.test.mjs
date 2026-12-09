@@ -138,8 +138,12 @@ test("trial CTA is gated to Paddle monthly checkout only", () => {
   assert.equal(view.includes('billing.billingProvider === "paddle"'), true);
   assert.equal(view.includes('interval === "MONTHLY"'), true);
   assert.equal(view.includes("Start 7-day free trial"), true);
-  // Annual must never claim the trial.
-  assert.equal(view.includes("trialCta\n"), false);
+  // Annual must never claim the trial: the trial CTA flag requires the
+  // monthly interval in addition to provider trial support.
+  assert.equal(
+    view.includes('const trialCta = trialOffered && interval === "MONTHLY"'),
+    true,
+  );
 });
 
 test("onboarding no longer promises an internal trial clock", () => {
