@@ -73,3 +73,16 @@ pre-existing unrelated failures rather than fixing them silently.
 - `FleetEntityExtractor` returns a match shell with null keys when nothing matches; the linker treats all-null as no-match (same as Samsara).
 - OAuth callback does not auto-sync — user triggers "Sync now" (existing behavior).
 - `Integration.config` holds non-secret per-connection settings (e.g., McLeod `tenantId`/`baseUrl`, Motive `locationsVersion`); secrets go through the vault only.
+
+### 2026-12-09 — TRUXERA internal staff boundary (env allowlist)
+
+`src/auth/truxera-staff.ts` implements internal staff authz via
+`TRUXERA_STAFF_EMAILS` (comma-separated, exact match after trim+lowercase,
+fails closed when unset). It is NOT an org role — customer OWNER/ADMIN gets
+no staff access. `resolveTruxeraStaffAccess(getSession?)` returns
+`unauthenticated | not_staff` for route handlers (map to HTTP 403);
+`requireTruxeraStaff()` in `require-truxera-staff.ts` is the page guard
+(redirect /login, notFound() for non-staff — same pattern as the support
+staff inbox). `forbidden()`/`unauthorized()` exist in Next 16 but require
+`experimental.authInterrupts` (not enabled). The allowlist must never be
+exposed to the client; only `{userId, email}` leaves the boundary.
