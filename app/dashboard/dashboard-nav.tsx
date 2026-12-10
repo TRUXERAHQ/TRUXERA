@@ -33,6 +33,8 @@ type IconName =
   | "settings"
   | "billing"
   | "account"
+  | "admin"
+  | "link"
   | "bell";
 
 function NavIcon({ name }: { name: IconName }) {
@@ -116,6 +118,18 @@ function NavIcon({ name }: { name: IconName }) {
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M4 21c0-4 3.5-7 8-7s8 3 8 7" />
+      </>
+    ),
+    admin: (
+      <>
+        <path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z" />
+        <path d="M9 11.5l2 2 4-4" />
+      </>
+    ),
+    link: (
+      <>
+        <path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1" />
+        <path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1" />
       </>
     ),
     bell: (
@@ -241,10 +255,12 @@ function DashboardNav({
   orgQuery,
   organizationId,
   activeSection,
+  isTruxeraStaff = false,
 }: {
   orgQuery: string;
   organizationId: string;
   activeSection: string;
+  isTruxeraStaff?: boolean;
 }) {
   const pathname = usePathname();
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -259,11 +275,13 @@ function DashboardNav({
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    setMounted(true);
-    setActiveTheme(document.documentElement.dataset.theme || "dark");
-    setControlsTarget(document.getElementById("truxera-mobile-controls"));
-    setStripTarget(document.getElementById("truxera-mobile-navstrip"));
-    setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
+    queueMicrotask(() => {
+      setMounted(true);
+      setActiveTheme(document.documentElement.dataset.theme || "dark");
+      setControlsTarget(document.getElementById("truxera-mobile-controls"));
+      setStripTarget(document.getElementById("truxera-mobile-navstrip"));
+      setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
+    });
   }, []);
 
   // Single theme toggle for the mobile header. Uses the same
@@ -320,7 +338,7 @@ function DashboardNav({
   }, [organizationId]);
 
   useEffect(() => {
-    void refreshUnreadCount();
+    queueMicrotask(() => void refreshUnreadCount());
   }, [refreshUnreadCount, pathname]);
 
   useEffect(() => {
@@ -455,6 +473,27 @@ function DashboardNav({
       icon: "account",
       href: href("/dashboard/account"),
     },
+    // Staff-only internal admin surface. Visibility is NOT authorization —
+    // /admin routes re-verify via requireTruxeraStaff() server-side.
+    ...(isTruxeraStaff
+      ? [
+          {
+            kind: "dropdown",
+            id: "admin",
+            label: "Admin",
+            icon: "admin",
+            activeIds: [],
+            children: [
+              {
+                id: "admin-integrations",
+                label: "Integrations",
+                icon: "link",
+                href: "/admin/integrations",
+              },
+            ],
+          } satisfies NavNode,
+        ]
+      : []),
     {
       kind: "link",
       id: "notifications",

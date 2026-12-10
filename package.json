@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test tests/tenant-access.test.mjs tests/integration-framework.test.mjs tests/mcleod-track-and-trace.test.mjs tests/materialize.test.mjs tests/connected-signals.test.mjs tests/operational-signals.test.mjs tests/samsara.test.mjs tests/onboarding.test.mjs tests/account.test.mjs tests/reliability.test.mjs tests/billing.test.mjs tests/stripe-billing.test.mjs tests/billing-page.test.mjs tests/paddle-billing.test.mjs tests/integration-oauth.test.mjs tests/auth-routing.test.mjs tests/notifications.test.mjs",
+    "verify": "tsc --noEmit && npm test && npm run lint",
+    "test": "node --experimental-strip-types --test tests/tenant-access.test.mjs tests/integration-framework.test.mjs tests/mcleod-track-and-trace.test.mjs tests/materialize.test.mjs tests/connected-signals.test.mjs tests/operational-signals.test.mjs tests/samsara.test.mjs tests/motive.test.mjs tests/onboarding.test.mjs tests/account.test.mjs tests/reliability.test.mjs tests/billing.test.mjs tests/stripe-billing.test.mjs tests/billing-page.test.mjs tests/paddle-billing.test.mjs tests/integration-oauth.test.mjs tests/auth-routing.test.mjs tests/analytics.test.mjs tests/notifications.test.mjs tests/integration-connect.test.mjs tests/truxera-staff.test.mjs tests/staff-integration-view.test.mjs tests/staff-integrations-list.test.mjs tests/staff-admin-nav.test.mjs",
     "postinstall": "prisma skills sync || exit 0"
   },
   "dependencies": {
@@ -17,9 +18,10 @@
     "dotenv": "^17.4.2",
     "next": "16.4.6",
     "next-auth": "^5.0.0-beta.32",
-    "prisma": "^8.0.0-rc.33",
+    "prisma": "^8.0.0-rc.40",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "recharts": "^3.11.2",
     "stripe": "^23.1.0"
   },
   "devDependencies": {

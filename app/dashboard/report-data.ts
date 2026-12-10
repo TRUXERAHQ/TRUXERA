@@ -1,4 +1,5 @@
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
+import type { DeliveryRiskAnalysis } from "@/src/fleet/delivery-risk";
 import { buildDownstreamImpact } from "@/src/dashboard/load-impact";
 import type { DailyDeliveryInput } from "@/src/dashboard/daily-summary";
 import type { getDispatchBoardForOrganization } from "@/src/prisma/operations-data";
@@ -11,9 +12,15 @@ export function buildDailyDeliveryInputs(
   board: Board,
   organizationId: string,
   timezone: string,
+  riskLevelByDeliveryId?: Map<
+    string,
+    { riskLevel: DeliveryRiskAnalysis["riskLevel"] }
+  >,
 ): DailyDeliveryInput[] {
-  const riskAnalyses = new Map(
-    analyzeDeliveryRisksForOrganization({
+  const riskAnalyses =
+    riskLevelByDeliveryId ??
+    new Map(
+      analyzeDeliveryRisksForOrganization({
       organizationId,
       analyzedAt: new Date(),
       deliveries: board.deliveries.map((delivery) => ({

@@ -19,6 +19,7 @@ import { registerBuiltinConnectors } from "@/src/integrations/connectors";
 import { runIntegrationSync, type SyncBackend } from "@/src/integrations/sync";
 import {
   getOperationalMapper,
+  getProviderSyncIntervalMinutes,
   registerOperationalMapper,
   registerProviderSyncInterval,
 } from "@/src/integrations/materialize/registry";
@@ -34,6 +35,11 @@ import {
   SAMSARA_PROVIDER_KEY,
 } from "@/src/integrations/connectors/samsara";
 import { samsaraFleetEntityExtractor } from "@/src/integrations/connectors/samsara-normalize";
+import {
+  MOTIVE_EXPECTED_SYNC_INTERVAL_MINUTES,
+  MOTIVE_PROVIDER_KEY,
+} from "@/src/integrations/connectors/motive";
+import { motiveFleetEntityExtractor } from "@/src/integrations/connectors/motive-normalize";
 import { registerFleetEntityExtractor } from "@/src/integrations/signals/entity-link";
 import { registerSignalPolicy } from "@/src/integrations/signals/policy";
 import { createConnectedDataRepository } from "@/src/integrations/materialize/connected-data";
@@ -45,7 +51,11 @@ import {
 } from "@/src/integrations/oauth";
 import { assertIntegrationSlotAvailable } from "./billing-entitlements";
 import { computeIntegrationHealth } from "@/src/integrations/lifecycle";
-import { toSafeIntegrationError } from "@/src/integrations/errors";
+import {
+  redactSecrets,
+  toSafeIntegrationError,
+} from "@/src/integrations/errors";
+import { pickSafeIntegrationConfig } from "@/src/integrations/staff-view";
 import type { ConnectorDescriptor } from "@/src/integrations/connector";
 import type { SyncTrigger } from "@/src/integrations/types";
 
@@ -55,14 +65,19 @@ registerProviderSyncInterval(
   SAMSARA_PROVIDER_KEY,
   SAMSARA_EXPECTED_SYNC_INTERVAL_MINUTES,
 );
+registerProviderSyncInterval(
+  MOTIVE_PROVIDER_KEY,
+  MOTIVE_EXPECTED_SYNC_INTERVAL_MINUTES,
+);
 registerFleetEntityExtractor(SAMSARA_PROVIDER_KEY, samsaraFleetEntityExtractor);
+registerFleetEntityExtractor(MOTIVE_PROVIDER_KEY, motiveFleetEntityExtractor);
 for (const kind of [
   "VEHICLE_LOCATION",
   "VEHICLE_MOTION_STATE",
   "DRIVER_DUTY_STATUS",
 ]) {
   registerSignalPolicy(kind, {
-    precedence: [SAMSARA_PROVIDER_KEY],
+    precedence: [SAMSARA_PROVIDER_KEY, MOTIVE_PROVIDER_KEY],
     maxSourceAgeMinutes: 60,
     preferFreshness: true,
   });
@@ -640,6 +655,234 @@ export async function storeIntegrationCredential(
     const safe = toSafeIntegrationError(error);
     return { ok: false, error: safe.message };
   }
+}
+
+/**
+ * Connects an organization to a provider with a customer-supplied API
+ * token (non-OAuth credential kinds such as API_KEY_BEARER). Reuses the
+ * existing connection row, AES-256-GCM credential vault, connection
+ * verification, and initial sync pipeline. Never creates a second
+ * Integration row for the same provider; ERROR/CONNECTING/DISCONNECTED
+ * rows are re-verified in place so a bad token can be replaced safely.
+ */
+export async function connectIntegrationWithApiToken(
+  userId: string,
+  organizationId: string,
+  input: {
+    providerKey: string;
+    credential?: unknown;
+    displayName?: string;
+    config?: Record<string, unknown>;
+  },
+): Promise<
+  OperationResult<{
+    integration: IntegrationSummary;
+    sync: {
+      runId: string;
+      status: string;
+      recordsSeen: number;
+      recordsCreated: number;
+      recordsUpdated: number;
+      recordsFailed: number;
+    } | null;
+    verifyDetail: string | null;
+  }>
+> {
+  const membership = await authorizeOrgAdmin(userId, organizationId);
+  if (!membership) {
+    return {
+      ok: false,
+      error: "Only organization owners and admins can manage integrations.",
+    };
+  }
+
+  const connector = getConnector(input.providerKey);
+  if (!connector) {
+    return {
+      ok: false,
+      error: `No connector is registered for provider "${input.providerKey}".`,
+    };
+  }
+  const descriptor = connector.descriptor;
+
+  const parsed = parseIntegrationCredentialInput(
+    input.credential as Parameters<typeof parseIntegrationCredentialInput>[0],
+  );
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  const credential = parsed.credential;
+  if (credential.kind === "OAUTH2") {
+    return {
+      ok: false,
+      error: "OAuth connections must use the provider sign-in flow.",
+    };
+  }
+  if (!descriptor.auth.kinds.includes(credential.kind)) {
+    return {
+      ok: false,
+      error: `Provider "${descriptor.displayName}" does not support ${credential.kind} authentication.`,
+    };
+  }
+
+  await connectDatabase();
+
+  const rows = await db.orm.public.Integration.where({
+    organizationId,
+    providerKey: descriptor.key,
+  }).all();
+  const existing =
+    rows.find((row) => row.status !== "DISCONNECTED") ?? rows[0] ?? null;
+
+  if (!existing) {
+    const created = await createIntegrationConnection(
+      userId,
+      organizationId,
+      {
+        providerKey: descriptor.key,
+        displayName: input.displayName,
+        config: input.config,
+        credential: input.credential,
+      },
+    );
+    if (!created.ok) return created;
+    const integration = created.value;
+    if (integration.status !== "CONNECTED") {
+      return {
+        ok: true,
+        value: {
+          integration,
+          sync: null,
+          verifyDetail: integration.lastSyncError,
+        },
+      };
+    }
+    const sync = await runSyncForIntegration(
+      userId,
+      organizationId,
+      integration.id,
+      "INITIAL",
+    );
+    const refreshed = await getIntegrationForOrganization(
+      userId,
+      organizationId,
+      integration.id,
+    );
+    if (!refreshed) {
+      return { ok: false, error: "Integration state could not be reloaded." };
+    }
+    return {
+      ok: true,
+      value: {
+        integration: refreshed,
+        sync: sync.ok ? sync.value : null,
+        verifyDetail: null,
+      },
+    };
+  }
+
+  if (["CONNECTED", "SYNCING", "DEGRADED"].includes(existing.status)) {
+    return {
+      ok: false,
+      error: `"${descriptor.displayName}" is already connected. Disconnect it before replacing credentials.`,
+    };
+  }
+
+  if (existing.status === "DISCONNECTED") {
+    await db.orm.public.Integration.where({ id: existing.id }).update({
+      status: "CONNECTING",
+      lastSyncError: null,
+    });
+  }
+
+  const stored = await storeIntegrationCredential(
+    userId,
+    organizationId,
+    existing.id,
+    input.credential,
+  );
+  if (!stored.ok) return stored;
+
+  // Non-secret provider options (e.g. McLeod tenant/environment) are part of
+  // the connection configuration, so a reconnect may update them.
+  let config = parseJsonColumn(existing.config);
+  if (input.config && Object.keys(input.config).length > 0) {
+    config = input.config;
+    await db.orm.public.Integration.where({ id: existing.id }).update({
+      config: serializeJsonColumn(input.config),
+    });
+  }
+  let connected = true;
+  let verifyDetail: string | null = null;
+  if (connector.verifyConnection) {
+    try {
+      const check = await connector.verifyConnection({
+        organizationId,
+        integrationId: existing.id,
+        providerKey: descriptor.key,
+        config,
+        credential,
+      });
+      connected = check.ok;
+      verifyDetail = check.ok
+        ? null
+        : (check.detail ?? "Connection check failed.");
+    } catch (error) {
+      connected = false;
+      verifyDetail = toSafeIntegrationError(error).message;
+    }
+  }
+
+  await db.orm.public.Integration.where({ id: existing.id }).update({
+    status: connected ? "CONNECTED" : "ERROR",
+    lastSyncError: verifyDetail,
+  });
+  await recordIntegrationEvent(db, {
+    organizationId,
+    integrationId: existing.id,
+    actorUserId: userId,
+    kind: "CONFIG_UPDATED",
+    message: connected
+      ? `Integration "${existing.displayName}" reconnected with updated credentials.`
+      : `Connection check failed for "${existing.displayName}": ${verifyDetail}`,
+    metadata: { providerKey: descriptor.key, connected },
+  });
+
+  if (!connected) {
+    const refreshed = await getIntegrationForOrganization(
+      userId,
+      organizationId,
+      existing.id,
+    );
+    if (!refreshed) {
+      return { ok: false, error: "Integration state could not be reloaded." };
+    }
+    return {
+      ok: true,
+      value: { integration: refreshed, sync: null, verifyDetail },
+    };
+  }
+
+  const sync = await runSyncForIntegration(
+    userId,
+    organizationId,
+    existing.id,
+    "INITIAL",
+  );
+  const refreshed = await getIntegrationForOrganization(
+    userId,
+    organizationId,
+    existing.id,
+  );
+  if (!refreshed) {
+    return { ok: false, error: "Integration state could not be reloaded." };
+  }
+  return {
+    ok: true,
+    value: {
+      integration: refreshed,
+      sync: sync.ok ? sync.value : null,
+      verifyDetail: null,
+    },
+  };
 }
 
 const OAUTH_PENDING_CONFIG_KEY = "oauthPending";
@@ -1377,6 +1620,178 @@ export async function listIntegrationEventsForOrganization(
     metadata: parseJsonColumn(event.metadata),
     createdAt: event.createdAt.toISOString(),
   }));
+}
+
+/**
+ * Read-only integration detail for TRUXERA internal staff surfaces.
+ *
+ * INTENTIONALLY performs no organization-membership check: callers must
+ * already be authorized as TRUXERA staff (requireTruxeraStaff /
+ * resolveTruxeraStaffAccess). This is the cross-organization staff view —
+ * customer OWNER/ADMIN roles must never reach it. Only non-secret fields
+ * are returned: credential ciphertext/tokens are never selected, config is
+ * reduced to the STAFF_SAFE_CONFIG_KEYS whitelist, and error text passes
+ * through redaction before leaving the data layer.
+ */
+export async function getIntegrationDetailForStaff(integrationId: string) {
+  if (!isUuid(integrationId)) return null;
+  await connectDatabase();
+
+  const integration = await db.orm.public.Integration.where({
+    id: integrationId,
+  }).first();
+  if (!integration) return null;
+
+  const [organization, credential, runs, events, linkedRecords] =
+    await Promise.all([
+      db.orm.public.Organization.where({
+        id: integration.organizationId,
+      }).first(),
+      db.orm.public.IntegrationCredential.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .select("hint", "expiresAt", "revokedAt")
+        .first(),
+      db.orm.public.IntegrationSyncRun.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .orderBy((run) => run.startedAt.desc())
+        .limit(10)
+        .all(),
+      db.orm.public.IntegrationEvent.where({
+        organizationId: integration.organizationId,
+        integrationId: integration.id,
+      })
+        .orderBy((event) => event.createdAt.desc())
+        .limit(20)
+        .all(),
+      countLinkedRecords(integration.organizationId, integration.id),
+    ]);
+
+  if (!organization) return null;
+
+  return {
+    integration: {
+      id: integration.id,
+      providerKey: integration.providerKey,
+      displayName: integration.displayName,
+      type: integration.type,
+      status: integration.status,
+      health: computeIntegrationHealth({
+        status: integration.status as never,
+        lastSuccessfulSyncAt: integration.lastSuccessfulSyncAt,
+        lastSyncError: integration.lastSyncError,
+        consecutiveFailures: integration.consecutiveFailures,
+      }),
+      authKind: integration.authKind,
+      createdAt: integration.createdAt.toISOString(),
+      updatedAt: integration.updatedAt.toISOString(),
+      lastSyncAt: integration.lastSyncAt?.toISOString() ?? null,
+      lastSuccessfulSyncAt:
+        integration.lastSuccessfulSyncAt?.toISOString() ?? null,
+      lastSyncError: integration.lastSyncError
+        ? redactSecrets(integration.lastSyncError).slice(0, 500)
+        : null,
+      consecutiveFailures: integration.consecutiveFailures,
+      recordsProcessed: integration.recordsProcessed,
+      recordsFailed: integration.recordsFailed,
+      linkedRecords,
+      expectedSyncIntervalMinutes: getProviderSyncIntervalMinutes(
+        integration.providerKey,
+      ),
+    },
+    organization: {
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+    },
+    credential: credential
+      ? {
+          hint: credential.hint,
+          expiresAt: credential.expiresAt?.toISOString() ?? null,
+          revokedAt: credential.revokedAt?.toISOString() ?? null,
+        }
+      : null,
+    config: pickSafeIntegrationConfig(parseJsonColumn(integration.config)),
+    syncRuns: runs.map((run) => ({
+      id: run.id,
+      trigger: run.trigger,
+      status: run.status,
+      recordsSeen: run.recordsSeen,
+      recordsCreated: run.recordsCreated,
+      recordsUpdated: run.recordsUpdated,
+      recordsFailed: run.recordsFailed,
+      errorCode: run.errorCode,
+      errorSummary: run.errorSummary
+        ? redactSecrets(run.errorSummary).slice(0, 300)
+        : null,
+      startedAt: run.startedAt.toISOString(),
+      finishedAt: run.finishedAt?.toISOString() ?? null,
+    })),
+    events: events.map((event) => ({
+      id: event.id,
+      kind: event.kind,
+      message: event.message,
+      metadata: parseJsonColumn(event.metadata),
+      createdAt: event.createdAt.toISOString(),
+    })),
+  };
+}
+
+/**
+ * Read-only cross-organization integration list for TRUXERA internal staff.
+ *
+ * Same contract as getIntegrationDetailForStaff: callers must already be
+ * authorized as TRUXERA staff (requireTruxeraStaff). No membership checks —
+ * this is the intentional staff-wide view. Returns only non-secret summary
+ * fields; no credential, config, token, or hash columns are selected.
+ */
+export async function listIntegrationsForStaff() {
+  await connectDatabase();
+  const [integrations, organizations] = await Promise.all([
+    db.orm.public.Integration.orderBy((integration) =>
+      integration.createdAt.desc(),
+    ).all(),
+    db.orm.public.Organization.all(),
+  ]);
+  const orgById = new Map(
+    organizations.map((org) => [
+      org.id,
+      { id: org.id, name: org.name, slug: org.slug },
+    ]),
+  );
+  return integrations.flatMap((row) => {
+    const organization = orgById.get(row.organizationId);
+    if (!organization) return [];
+    return [
+      {
+        id: row.id,
+        organization,
+        providerKey: row.providerKey,
+        displayName: row.displayName,
+        type: row.type,
+        status: row.status,
+        health: computeIntegrationHealth({
+          status: row.status as never,
+          lastSuccessfulSyncAt: row.lastSuccessfulSyncAt,
+          lastSyncError: row.lastSyncError,
+          consecutiveFailures: row.consecutiveFailures,
+        }),
+        authKind: row.authKind,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+        lastSyncAt: row.lastSyncAt?.toISOString() ?? null,
+        lastSuccessfulSyncAt:
+          row.lastSuccessfulSyncAt?.toISOString() ?? null,
+        consecutiveFailures: row.consecutiveFailures,
+        expectedSyncIntervalMinutes: getProviderSyncIntervalMinutes(
+          row.providerKey,
+        ),
+      },
+    ];
+  });
 }
 
 export type WebhookIngestResult =

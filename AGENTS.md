@@ -28,3 +28,42 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+<!-- BEGIN:truxera-engineering -->
+
+## TRUXERA Engineering Rules
+
+### Research before change
+
+- Read the relevant existing implementation, framework utilities, `docs/`, and tests before editing.
+- State assumptions when behavior is unclear.
+- Follow existing patterns before introducing new abstractions.
+
+### Plan before non-trivial change
+
+- List intended files and verification steps before implementing.
+- Avoid unrelated refactors and drive-by edits.
+
+### Security
+
+- Never expose secrets, tokens, API keys, credentials, or decrypted integration credentials in logs, reports, commits, or screenshots.
+- Use the existing credential vault (`src/integrations/vault.ts`) and `redactSecrets` (`src/integrations/errors.ts`) mechanisms.
+- Preserve organization/tenant isolation and server-side authorization on every change.
+
+### Staging-first
+
+- Do not deploy production as part of normal development.
+- User-facing changes must be verified on staging before any production consideration.
+
+### Verification
+
+- Run the appropriate checks: `npx tsc --noEmit`, `npm test`, `npm run lint`, `npm run build` (or `npm run verify` for the fast subset).
+- Re-read the final diff with fresh context.
+- Check error paths, authorization, secret handling, and copy/behavior honesty.
+- Report exact verification results.
+
+### Completion rule
+
+An implementation is not complete merely because code compiles. It is complete only after verification and a clear report of remaining external/manual steps.
+
+<!-- END:truxera-engineering -->

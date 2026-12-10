@@ -17,6 +17,7 @@ import {
   Panel,
 } from "../ui";
 import ThemeSelector from "./theme-selector";
+import IntegrationConnectPanel from "./integration-connect";
 import type { OnboardingView } from "@/src/onboarding/onboarding";
 import type { AccountStatus } from "@/src/account/account-status";
 import type { ReliabilityOverview } from "@/src/prisma/reliability-data";
@@ -68,6 +69,7 @@ type ConnectorCatalogItem = {
   type: string;
   description?: string;
   oauthAvailable?: boolean;
+  auth?: { kinds?: readonly string[]; requiresCredential?: boolean };
 };
 
 type AccountOverviewView = {
@@ -976,9 +978,9 @@ export default function SettingsSections({
                     </>
                   ) : (
                     <p className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
-                      Pending — no active connection. Provider credentials and
-                      approval are required before TRUXERA can sync. Status will
-                      update here once the connection is established.
+                      Pending — no active connection. Connect your
+                      organization&apos;s provider account to begin syncing
+                      data into TRUXERA.
                     </p>
                   )}
 
@@ -997,6 +999,23 @@ export default function SettingsSections({
                             : `Connect with ${connector.displayName}`}
                         </Link>
                       </div>
+                    )}
+
+                  {canAdminister &&
+                    connector.auth?.kinds?.includes("API_KEY_BEARER") && (
+                      <IntegrationConnectPanel
+                        organizationId={organizationId}
+                        providerKey={connector.key}
+                        displayName={connector.displayName}
+                        tokenHelp={
+                          connector.key === "samsara"
+                            ? "In Samsara, create an API token (Settings → API Tokens) with read-only access to vehicles/assets, drivers, vehicle stats (GPS location and engine state), and HOS/ELD compliance data where available."
+                            : connector.key === "mcleod-track-and-trace"
+                              ? "Enter the API key and bearer token issued for your McLeod Track & Trace API product, and select the environment and tenant ID that issued them. The token is stored encrypted and never shown again."
+                              : `Paste a read-only API token issued by ${connector.displayName} for this workspace.`
+                        }
+                        integration={integration ?? null}
+                      />
                     )}
                 </li>
               );

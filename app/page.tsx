@@ -1176,7 +1176,7 @@ async function Dashboard({ searchParams }: HomeProps) {
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                 High risk
               </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-red-600">
+              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[#dc2626]">
                 {activeRiskSummary.HIGH}
               </dd>
             </div>
