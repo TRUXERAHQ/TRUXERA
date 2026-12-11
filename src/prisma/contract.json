@@ -1,9 +1,13 @@
 {
-  "schemaVersion": "1",
+  "formatVersion": 1,
   "targetFamily": "sql",
   "target": "postgres",
-  "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
+  "profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
   "roots": {
+    "AdminAuditEvent": {
+      "model": "AdminAuditEvent",
+      "namespace": "public"
+    },
     "BillingSubscription": {
       "model": "BillingSubscription",
       "namespace": "public"
@@ -239,6 +243,23 @@
               {
                 "name": "CUSTOMER",
                 "value": "CUSTOMER"
+              }
+            ]
+          },
+          "FeedbackStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "NEW",
+                "value": "NEW"
+              },
+              {
+                "name": "RESPONDED",
+                "value": "RESPONDED"
+              },
+              {
+                "name": "ARCHIVED",
+                "value": "ARCHIVED"
               }
             ]
           },
@@ -692,9 +713,147 @@
                 "value": "OUT_OF_SERVICE"
               }
             ]
+          },
+          "UserStatus": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ACTIVE",
+                "value": "ACTIVE"
+              },
+              {
+                "name": "SUSPENDED",
+                "value": "SUSPENDED"
+              },
+              {
+                "name": "BLOCKED",
+                "value": "BLOCKED"
+              },
+              {
+                "name": "REMOVED",
+                "value": "REMOVED"
+              }
+            ]
           }
         },
         "models": {
+          "AdminAuditEvent": {
+            "fields": {
+              "action": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorEmail": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "actorUserId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "metadata": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "targetEmail": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "targetId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "targetKind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "action": {
+                  "column": "action"
+                },
+                "actorEmail": {
+                  "column": "actorEmail"
+                },
+                "actorUserId": {
+                  "column": "actorUserId"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "metadata": {
+                  "column": "metadata"
+                },
+                "targetEmail": {
+                  "column": "targetEmail"
+                },
+                "targetId": {
+                  "column": "targetId"
+                },
+                "targetKind": {
+                  "column": "targetKind"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AdminAuditEvent"
+            }
+          },
           "BillingSubscription": {
             "fields": {
               "annualPriceCents": {
@@ -1952,6 +2111,43 @@
                   "kind": "scalar"
                 }
               },
+              "respondedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "respondedByUserId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "response": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FeedbackStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "subject": {
                 "nullable": false,
                 "type": {
@@ -2007,6 +2203,22 @@
                   "namespace": "public"
                 }
               },
+              "respondedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "respondedByUserId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
               "user": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -2040,6 +2252,18 @@
                 },
                 "rating": {
                   "column": "rating"
+                },
+                "respondedAt": {
+                  "column": "respondedAt"
+                },
+                "respondedByUserId": {
+                  "column": "respondedByUserId"
+                },
+                "response": {
+                  "column": "response"
+                },
+                "status": {
+                  "column": "status"
                 },
                 "subject": {
                   "column": "subject"
@@ -4538,6 +4762,19 @@
                   "kind": "scalar"
                 }
               },
+              "status": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "UserStatus",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -4550,6 +4787,21 @@
               }
             },
             "relations": {
+              "feedbackResponses": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "respondedByUserId"
+                  ]
+                },
+                "to": {
+                  "model": "Feedback",
+                  "namespace": "public"
+                }
+              },
               "identities": {
                 "cardinality": "1:N",
                 "on": {
@@ -4579,6 +4831,9 @@
                 },
                 "name": {
                   "column": "name"
+                },
+                "status": {
+                  "column": "status"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -4691,6 +4946,100 @@
       "public": {
         "entries": {
           "table": {
+            "AdminAuditEvent": {
+              "columns": {
+                "action": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "actorEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "actorUserId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "metadata": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "targetEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "targetId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "targetKind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "actorUserId"
+                  ],
+                  "name": "AdminAuditEvent_actorUserId_idx_96dac96c",
+                  "prefix": "AdminAuditEvent_actorUserId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "createdAt"
+                  ],
+                  "name": "AdminAuditEvent_createdAt_idx_9575dbd7",
+                  "prefix": "AdminAuditEvent_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "targetKind",
+                    "targetId"
+                  ],
+                  "name": "AdminAuditEvent_targetKind_targetId_idx_be0f6b38",
+                  "prefix": "AdminAuditEvent_targetKind_targetId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "BillingSubscription": {
               "checks": [
                 {
@@ -5248,6 +5597,27 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "DeliveryEvent_actorUserId_idx_96dac96c"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "actorUserId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "DeliveryEvent"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
                     "name": "DeliveryEvent_organizationId_deliveryId_idx_6274176d"
                   },
                   "onDelete": "restrict",
@@ -5267,27 +5637,6 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "Delivery"
-                  }
-                },
-                {
-                  "index": {
-                    "name": "DeliveryEvent_actorUserId_idx_96dac96c"
-                  },
-                  "onDelete": "restrict",
-                  "onUpdate": "cascade",
-                  "source": {
-                    "columns": [
-                      "actorUserId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "DeliveryEvent"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
                   }
                 }
               ],
@@ -5388,6 +5737,27 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "DispatchAssignment_assignedByUserId_idx_2ceeeec9"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "assignedByUserId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "DispatchAssignment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
                     "name": "DispatchAssignment_organizationId_deliveryId_idx_6274176d"
                   },
                   "onDelete": "restrict",
@@ -5407,29 +5777,6 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "Delivery"
-                  }
-                },
-                {
-                  "index": {
-                    "name": "DispatchAssignment_organizationId_truckId_idx_47b6ba1a"
-                  },
-                  "onDelete": "restrict",
-                  "onUpdate": "cascade",
-                  "source": {
-                    "columns": [
-                      "organizationId",
-                      "truckId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "DispatchAssignment"
-                  },
-                  "target": {
-                    "columns": [
-                      "organizationId",
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "Truck"
                   }
                 },
                 {
@@ -5457,23 +5804,25 @@
                 },
                 {
                   "index": {
-                    "name": "DispatchAssignment_assignedByUserId_idx_2ceeeec9"
+                    "name": "DispatchAssignment_organizationId_truckId_idx_47b6ba1a"
                   },
                   "onDelete": "restrict",
                   "onUpdate": "cascade",
                   "source": {
                     "columns": [
-                      "assignedByUserId"
+                      "organizationId",
+                      "truckId"
                     ],
                     "namespaceId": "public",
                     "tableName": "DispatchAssignment"
                   },
                   "target": {
                     "columns": [
+                      "organizationId",
                       "id"
                     ],
                     "namespaceId": "public",
-                    "tableName": "User"
+                    "tableName": "Truck"
                   }
                 }
               ],
@@ -5712,6 +6061,12 @@
                 {
                   "columns": [
                     "organizationId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "organizationId",
                     "licenseNumber"
                   ]
                 },
@@ -5719,12 +6074,6 @@
                   "columns": [
                     "organizationId",
                     "userId"
-                  ]
-                },
-                {
-                  "columns": [
-                    "organizationId",
-                    "id"
                   ]
                 }
               ]
@@ -5912,21 +6261,26 @@
                 {
                   "columns": [
                     "organizationId",
-                    "providerKey",
-                    "entityKind",
-                    "externalId"
+                    "id"
                   ]
                 },
                 {
                   "columns": [
                     "organizationId",
-                    "id"
+                    "providerKey",
+                    "entityKind",
+                    "externalId"
                   ]
                 }
               ]
             },
             "Feedback": {
               "checks": [
+                {
+                  "expression": "\"status\" IN ('NEW', 'RESPONDED', 'ARCHIVED')",
+                  "name": "Feedback_status_check_b2a8fbc6",
+                  "prefix": "Feedback_status_check"
+                },
                 {
                   "expression": "\"type\" IN ('PRODUCT_SUGGESTION', 'FEATURE_REQUEST', 'UX_UI_FEEDBACK', 'GENERAL_FEEDBACK')",
                   "name": "Feedback_type_check_6728e517",
@@ -5961,6 +6315,39 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": true
+                },
+                "respondedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "respondedByUserId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "response": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "NEW"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FeedbackStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "subject": {
                   "codecId": "pg/text@1",
@@ -6016,6 +6403,27 @@
                 },
                 {
                   "index": {
+                    "name": "Feedback_respondedByUserId_idx_b71da656"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "respondedByUserId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Feedback"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Feedback_userId_idx_a489d58a"
                   },
                   "onDelete": "restrict",
@@ -6053,6 +6461,23 @@
                   ],
                   "name": "Feedback_organizationId_userId_createdAt_idx_c40adf4c",
                   "prefix": "Feedback_organizationId_userId_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "respondedByUserId"
+                  ],
+                  "name": "Feedback_respondedByUserId_idx_b71da656",
+                  "prefix": "Feedback_respondedByUserId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "status",
+                    "createdAt"
+                  ],
+                  "name": "Feedback_status_createdAt_idx_58610442",
+                  "prefix": "Feedback_status_createdAt_idx",
                   "unique": false
                 },
                 {
@@ -7136,13 +7561,13 @@
                 {
                   "columns": [
                     "organizationId",
-                    "reference"
+                    "id"
                   ]
                 },
                 {
                   "columns": [
                     "organizationId",
-                    "id"
+                    "reference"
                   ]
                 }
               ]
@@ -7787,6 +8212,27 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "SupportMessage_authorUserId_idx_d1814ea0"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "authorUserId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SupportMessage"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
                     "name": "SupportMessage_organizationId_requestId_idx_f7ba17fc"
                   },
                   "onDelete": "restrict",
@@ -7806,27 +8252,6 @@
                     ],
                     "namespaceId": "public",
                     "tableName": "SupportRequest"
-                  }
-                },
-                {
-                  "index": {
-                    "name": "SupportMessage_authorUserId_idx_d1814ea0"
-                  },
-                  "onDelete": "restrict",
-                  "onUpdate": "cascade",
-                  "source": {
-                    "columns": [
-                      "authorUserId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "SupportMessage"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "User"
                   }
                 }
               ],
@@ -8082,13 +8507,13 @@
                 {
                   "columns": [
                     "organizationId",
-                    "reference"
+                    "id"
                   ]
                 },
                 {
                   "columns": [
                     "organizationId",
-                    "id"
+                    "reference"
                   ]
                 }
               ]
@@ -8144,13 +8569,13 @@
                 },
                 {
                   "columns": [
-                    "userId"
+                    "provider",
+                    "providerAccountId"
                   ]
                 },
                 {
                   "columns": [
-                    "provider",
-                    "providerAccountId"
+                    "userId"
                   ]
                 }
               ]
@@ -8293,18 +8718,25 @@
                 {
                   "columns": [
                     "organizationId",
-                    "unitNumber"
+                    "id"
                   ]
                 },
                 {
                   "columns": [
                     "organizationId",
-                    "id"
+                    "unitNumber"
                   ]
                 }
               ]
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "\"status\" IN ('ACTIVE', 'SUSPENDED', 'BLOCKED', 'REMOVED')",
+                  "name": "User_status_check_52817d7e",
+                  "prefix": "User_status_check"
+                }
+              ],
               "columns": {
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -8328,6 +8760,21 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "status": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ACTIVE"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "UserStatus",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -8492,6 +8939,14 @@
                 "DRIVER",
                 "ASSIGNMENT",
                 "CUSTOMER"
+              ]
+            },
+            "FeedbackStatus": {
+              "kind": "valueSet",
+              "values": [
+                "NEW",
+                "RESPONDED",
+                "ARCHIVED"
               ]
             },
             "FeedbackType": {
@@ -8677,6 +9132,15 @@
                 "MAINTENANCE",
                 "OUT_OF_SERVICE"
               ]
+            },
+            "UserStatus": {
+              "kind": "valueSet",
+              "values": [
+                "ACTIVE",
+                "SUSPENDED",
+                "BLOCKED",
+                "REMOVED"
+              ]
             }
           }
         },
@@ -8684,12 +9148,58 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "02f3b6ca5dcefae7e8df07a9f0dee76d18455ac98643321f61875887d3bafaf4"
+    "storageHash": "c4ff500c4caad126fcd90580edbbaf4d6660eeecf63a0431166f88066629e91d"
   },
   "execution": {
-    "executionHash": "4fdf6ffdc60a2c773c84dc93c32dd6b224822f4511f9d64f48edce56530adf46",
+    "executionHash": "d09f6b12325cae20bb1ad095815a6aeeba765b8758354f1c4f0bdbb69384b871",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AdminAuditEvent",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AdminAuditEvent",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AdminAuditEvent",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "timestampNow",
@@ -9664,34 +10174,28 @@
       ]
     }
   },
-  "capabilities": {
-    "postgres": {
-      "distinctOn": true,
-      "forKeyShare": true,
-      "forNoKeyUpdate": true,
-      "jsonAgg": true,
-      "lateral": true,
-      "limit": true,
-      "orderBy": true,
-      "returning": true
-    },
-    "sql": {
-      "checkConstraint": true,
-      "defaultInInsert": true,
-      "enums": true,
-      "forShare": true,
-      "forUpdate": true,
-      "insertOnConflictSkip": true,
-      "insertOnConflictTarget": true,
-      "insertOnConflictWithoutTarget": true,
-      "lateral": true,
-      "lockNowait": true,
-      "lockOf": true,
-      "lockSkipLocked": true,
-      "returning": true,
-      "scalarList": true
-    }
-  },
+  "requiredCapabilities": [
+    "conn.interactiveTransactions",
+    "db.checkConstraint",
+    "db.defaultInInsert",
+    "db.distinctOn",
+    "db.forKeyShare",
+    "db.forNoKeyUpdate",
+    "db.forShare",
+    "db.forUpdate",
+    "db.insertOnConflictSkip",
+    "db.insertOnConflictTarget",
+    "db.insertOnConflictWithoutTarget",
+    "db.jsonAgg",
+    "db.jsonAggWithoutTruncation",
+    "db.lateral",
+    "db.lockNowait",
+    "db.lockOf",
+    "db.lockSkipLocked",
+    "db.outerReferencesInDerivedTables",
+    "db.returning",
+    "db.scalarList"
+  ],
   "extensions": {},
   "meta": {},
   "_generated": {

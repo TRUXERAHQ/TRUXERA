@@ -6,6 +6,23 @@ enum OrganizationStatus {
   SUSPENDED = "SUSPENDED"
 }
 
+enum UserStatus {
+  @@type("pg/text@1")
+
+  ACTIVE = "ACTIVE"
+  SUSPENDED = "SUSPENDED"
+  BLOCKED = "BLOCKED"
+  REMOVED = "REMOVED"
+}
+
+enum FeedbackStatus {
+  @@type("pg/text@1")
+
+  NEW = "NEW"
+  RESPONDED = "RESPONDED"
+  ARCHIVED = "ARCHIVED"
+}
+
 enum BillingPlan {
   @@type("pg/text@1")
 
@@ -284,10 +301,12 @@ model User {
   id        Uuid               @id @onCreate(uuid(7))
   email     String             @unique
   name      String
+  status    UserStatus         @default(ACTIVE)
   createdAt temporal.CreatedAt
   updatedAt temporal.UpdatedAt
 
-  identities UserIdentity[]
+  identities         UserIdentity[]
+  feedbackResponses  Feedback[]      @relation("FeedbackResponder")
 }
 
 // Stable authenticated-provider identity (e.g. Google `sub`). Email is
@@ -491,20 +510,46 @@ model SupportMessage {
 }
 
 model Feedback {
-  id             Uuid               @id @onCreate(uuid(7))
-  organizationId Uuid
-  userId         Uuid
-  type           FeedbackType
-  subject        String
-  message        String
-  rating         Int?
-  createdAt      temporal.CreatedAt
-  updatedAt      temporal.UpdatedAt
+  id                Uuid               @id @onCreate(uuid(7))
+  organizationId    Uuid
+  userId            Uuid
+  type              FeedbackType
+  subject           String
+  message           String
+  rating            Int?
+  status            FeedbackStatus     @default(NEW)
+  response          String?
+  respondedAt       DateTime?
+  respondedByUserId Uuid?
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
 
   organization   Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   user           User               @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  respondedBy    User?              @relation("FeedbackResponder", fields: [respondedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([organizationId, userId, createdAt])
+  @@index([status, createdAt])
+}
+
+// Staff administrative audit trail. Loose references (no FK relations) so
+// audit rows survive target deletion and never cascade. actorEmail is
+// denormalized for readability without joining users.
+model AdminAuditEvent {
+  id             Uuid               @id @onCreate(uuid(7))
+  actorUserId    Uuid
+  actorEmail     String
+  action         String
+  targetKind     String
+  targetId       Uuid?
+  targetEmail    String?
+  metadata       String?
+  createdAt      temporal.CreatedAt
+  updatedAt      temporal.UpdatedAt
+
+  @@index([createdAt])
+  @@index([targetKind, targetId])
+  @@index([actorUserId])
 }
 
 model Integration {

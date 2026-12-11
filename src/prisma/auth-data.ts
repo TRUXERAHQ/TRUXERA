@@ -84,3 +84,16 @@ export async function persistAuthenticatedUser(
 
   return user;
 }
+
+/**
+ * Lightweight account-status lookup for session enforcement. Returns the
+ * stored UserStatus string, or null when the user no longer exists.
+ */
+export async function getUserStatusForAuth(userId: string) {
+  if (!userId) return null;
+  await connectDatabase();
+  const user = await db.orm.public.User.where({ id: userId })
+    .select("status")
+    .first();
+  return user?.status ?? null;
+}
