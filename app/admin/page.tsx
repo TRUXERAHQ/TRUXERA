@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireTruxeraStaff } from "@/src/auth/require-truxera-staff";
 
@@ -28,7 +29,21 @@ const sections = [
   },
 ] as const;
 
-export default async function AdminDashboardPage() {
+export default function AdminDashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-slate-50 p-8 text-slate-600">
+          Loading…
+        </main>
+      }
+    >
+      <Content />
+    </Suspense>
+  );
+}
+
+async function Content() {
   await requireTruxeraStaff();
 
   return (
