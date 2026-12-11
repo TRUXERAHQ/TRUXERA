@@ -1,6 +1,6 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/4fa38d4a292f4725e95e20481126a3a478b08f28e59af065f103c6557714cf2b/contract';
-import endContract from '../../snapshots/4fa38d4a292f4725e95e20481126a3a478b08f28e59af065f103c6557714cf2b/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/f193b73fafc6776ada24c3f8e2b7ec3769aa57e79eb1f6ed0d4b83b260ed5c3b/contract';
+import endContract from '../../snapshots/f193b73fafc6776ada24c3f8e2b7ec3769aa57e79eb1f6ed0d4b83b260ed5c3b/contract.json' with { type: 'json' };
 import {
   Migration,
   MigrationCLI,

@@ -419,7 +419,7 @@ test("subscription gate: internal trial grants access only while unexpired", () 
   assert.equal(
     subscriptionGrantsOperationalAccess({
       ...internalTrial,
-      trialEndAt: new Date("2026-12-10T00:00:00Z"),
+      trialEndAt: new Date("2027-01-10T00:00:00Z"),
     }),
     true,
   );
@@ -517,7 +517,7 @@ test("operational mutations: legacy internal trials keep prior behavior", () => 
     plan: "TRIAL",
     status: "TRIAL",
     trialStartAt: new Date("2026-11-20T00:00:00Z"),
-    trialEndAt: new Date("2026-12-10T00:00:00Z"),
+    trialEndAt: new Date("2027-01-10T00:00:00Z"),
     providerKey: null,
   };
   // Unexpired internal trial → mutations allowed (legacy behavior).

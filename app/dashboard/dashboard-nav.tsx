@@ -490,6 +490,24 @@ function DashboardNav({
                 icon: "link",
                 href: "/admin/integrations",
               },
+              {
+                id: "admin-support",
+                label: "Support",
+                icon: "support",
+                href: "/admin/support",
+              },
+              {
+                id: "admin-feedback",
+                label: "Feedback",
+                icon: "message",
+                href: "/admin/feedback",
+              },
+              {
+                id: "admin-users",
+                label: "Users",
+                icon: "users",
+                href: "/admin/users",
+              },
             ],
           } satisfies NavNode,
         ]

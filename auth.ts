@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { persistAuthenticatedUser } from "@/src/prisma/auth-data";
+import { getUserStatusForAuth, persistAuthenticatedUser } from "@/src/prisma/auth-data";
+import { isAdminUserStatus, type AdminUserStatus } from "@/src/admin/policy";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Google],
@@ -36,6 +37,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user && token.sub) {
         session.user.id = token.sub;
+        // Re-check account status on every session resolution so staff
+        // suspension/blocking/removal takes effect without waiting for the
+        // 8h JWT to expire. Unknown/undetermined status fails open to
+        // ACTIVE — the restriction states themselves are enforced by proxy.
+        try {
+          const status = await getUserStatusForAuth(token.sub);
+          session.user.status = isAdminUserStatus(status)
+            ? (status as AdminUserStatus)
+            : "ACTIVE";
+        } catch {
+          session.user.status = "ACTIVE";
+        }
       }
 
       return session;

@@ -25,6 +25,18 @@ export default auth((request) => {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
+  // Staff-imposed account restrictions are enforced server-side here —
+  // refreshing or minting a new session cannot bypass them because the
+  // session callback re-reads User.status on every resolution.
+  const accountStatus = request.auth?.user?.status;
+  const restricted =
+    accountStatus === "SUSPENDED" ||
+    accountStatus === "BLOCKED" ||
+    accountStatus === "REMOVED";
+  if (userId && restricted && pathname !== "/account/suspended") {
+    return NextResponse.redirect(new URL("/account/suspended", request.url));
+  }
+
   if (userId && publicAuthPaths.includes(pathname)) {
     return NextResponse.redirect(new URL("/", request.url));
   }
