@@ -200,7 +200,19 @@ export async function replyToSupportRequestForStaff(
     targetId: request.id,
     metadata: { status: status ?? request.status },
   });
-  return { ok: true as const };
+  const requester = await db.orm.public.User.where({
+    id: request.requesterUserId,
+  })
+    .select("email", "name")
+    .first();
+  return {
+    ok: true as const,
+    subject: request.subject,
+    recipient: {
+      email: requester?.email ?? null,
+      name: requester?.name ?? null,
+    },
+  };
 }
 
 export async function setSupportRequestStatusForStaff(
@@ -324,7 +336,7 @@ export async function respondToFeedbackForStaff(
   const row = await db.orm.public.Feedback.where({ id: feedbackId }).first();
   if (!row) return { ok: false as const, error: "Feedback not found." };
   const author = await db.orm.public.User.where({ id: row.userId })
-    .select("email")
+    .select("email", "name")
     .first();
   await db.orm.public.Feedback.where({ id: row.id }).update({
     status: "RESPONDED",
@@ -341,7 +353,14 @@ export async function respondToFeedbackForStaff(
     targetId: row.id,
     targetEmail: author?.email ?? null,
   });
-  return { ok: true as const };
+  return {
+    ok: true as const,
+    subject: row.subject,
+    recipient: {
+      email: author?.email ?? null,
+      name: author?.name ?? null,
+    },
+  };
 }
 
 export async function setFeedbackStatusForStaff(

@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { resolveTruxeraStaffAccess } from "@/src/auth/truxera-staff";
 import { isTruxeraStaffEmail } from "@/src/auth/truxera-staff";
+import {
+  sendFeedbackReplyNotification,
+  sendSupportReplyNotification,
+} from "@/src/lib/email";
 import {
   replyToSupportRequestForStaff,
   respondToFeedbackForStaff,
@@ -28,6 +33,20 @@ async function requireStaffActor() {
 
 export type AdminActionResult = { ok: boolean; error?: string };
 
+/**
+ * Absolute origin for links inside outgoing email. Derived from the
+ * incoming request (same pattern as billing checkout) so preview and
+ * production deployments each link to themselves. Returns "" when the
+ * host cannot be determined — callers skip the email CTA in that case.
+ */
+async function requestOrigin(): Promise<string> {
+  const headerList = await headers();
+  const host =
+    headerList.get("x-forwarded-host") ?? headerList.get("host") ?? "";
+  const proto = headerList.get("x-forwarded-proto") ?? "https";
+  return host ? `${proto}://${host}` : "";
+}
+
 export async function replyToSupportAction(input: {
   requestId: string;
   body: string;
@@ -45,6 +64,24 @@ export async function replyToSupportAction(input: {
     status,
   );
   if (!result.ok) return { ok: false, error: result.error };
+  // Email is a secondary side effect: the reply is already saved. A
+  // missing recipient, missing Resend config, or provider failure must
+  // never fail the admin action — sendSupportReplyNotification resolves
+  // to a result and never throws.
+  try {
+    const origin = await requestOrigin();
+    if (origin) {
+      await sendSupportReplyNotification({
+        to: result.recipient.email,
+        recipientName: result.recipient.name,
+        requestSubject: result.subject,
+        replyPreview: input.body,
+        conversationUrl: `${origin}/dashboard/support/${input.requestId}`,
+      });
+    }
+  } catch {
+    // Defensive: notification failures are logged inside the email layer.
+  }
   revalidatePath(`/admin/support/${input.requestId}`);
   revalidatePath("/admin/support");
   return { ok: true };
@@ -80,6 +117,21 @@ export async function respondToFeedbackAction(input: {
     input.response,
   );
   if (!result.ok) return { ok: false, error: result.error };
+  // Same secondary-side-effect contract as support replies above.
+  try {
+    const origin = await requestOrigin();
+    if (origin) {
+      await sendFeedbackReplyNotification({
+        to: result.recipient.email,
+        recipientName: result.recipient.name,
+        feedbackSubject: result.subject,
+        responsePreview: input.response,
+        conversationUrl: `${origin}/dashboard/feedback/${input.feedbackId}`,
+      });
+    }
+  } catch {
+    // Defensive: notification failures are logged inside the email layer.
+  }
   revalidatePath(`/admin/feedback/${input.feedbackId}`);
   revalidatePath("/admin/feedback");
   return { ok: true };
