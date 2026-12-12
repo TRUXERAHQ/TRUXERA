@@ -23,7 +23,7 @@ export default function PricingPage() {
             </Link>
             <Link
               href="/signup"
-              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-white transition-colors hover:bg-[var(--primary-hover)]"
+              className="rounded-lg bg-[var(--primary)] px-4 py-2 text-[var(--nav-active-text)] transition-colors hover:bg-[var(--primary-hover)]"
             >
               Start 7-Day Free Trial
             </Link>
