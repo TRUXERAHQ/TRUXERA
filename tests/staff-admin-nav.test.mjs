@@ -106,6 +106,23 @@ test("mobile drawer derives Admin visibility from the same gated nodes", () => {
     false,
     "admin must not appear in the mobile primary strip",
   );
+  assert.ok(
+    /node\.id === "admin"\s*\?\s*\[\.\.\.mobileAdminChildren, \.\.\.node\.children\]/.test(
+      navSource,
+    ),
+    "mobile Admin accordion must add mobile-only staff children",
+  );
+  for (const [label, href, icon] of [
+    ["Support", "/admin/support", "support"],
+    ["Feedback", "/admin/feedback", "message"],
+  ]) {
+    assert.ok(
+      navSource.includes(`label: "${label}"`) &&
+        navSource.includes(`href: "${href}"`) &&
+        navSource.includes(`icon: "${icon}"`),
+      `mobile Admin must include the existing ${label} destination`,
+    );
+  }
 });
 
 test("server-side staff guard on /admin routes remains intact", () => {

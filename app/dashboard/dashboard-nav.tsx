@@ -194,6 +194,21 @@ const PRIMARY_NAV_IDS = new Set([
 // control at the right end of the mobile header is kept as a shortcut.
 const MOBILE_MENU_EXCLUDE_IDS = new Set(PRIMARY_NAV_IDS);
 
+const mobileAdminChildren: Leaf[] = [
+  {
+    id: "admin-support",
+    label: "Support",
+    icon: "support",
+    href: "/admin/support",
+  },
+  {
+    id: "admin-feedback",
+    label: "Feedback",
+    icon: "message",
+    href: "/admin/feedback",
+  },
+];
+
 const linkIdle =
   "flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-2 text-sm font-medium transition-colors border-[var(--nav-item-border)] bg-[var(--nav-item-bg)] text-[var(--nav-item-text)] hover:bg-[var(--nav-hover-bg)] hover:text-[var(--nav-hover-text)]";
 const linkActive =
@@ -558,7 +573,11 @@ function DashboardNav({
     if (node.kind === "link") {
       return MOBILE_MENU_EXCLUDE_IDS.has(node.id) ? [] : [node];
     }
-    const filteredChildren = node.children.filter(
+    const drawerChildren =
+      node.id === "admin"
+        ? [...mobileAdminChildren, ...node.children]
+        : node.children;
+    const filteredChildren = drawerChildren.filter(
       (child) => !MOBILE_MENU_EXCLUDE_IDS.has(child.id),
     );
     return filteredChildren.length > 0
