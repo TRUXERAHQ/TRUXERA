@@ -75,7 +75,7 @@ async function Content({ searchParams }: Props) {
                 ))}
               </select>
             </label>
-            <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+            <button className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--nav-active-text)] hover:bg-[var(--primary-hover)]">
               Apply
             </button>
             {status && (
