@@ -95,7 +95,7 @@ export function PricingCard({
         href="/signup"
         className={`mt-6 block rounded-lg px-4 py-2.5 text-center text-sm font-semibold ${
           featured
-            ? "bg-[var(--primary)] text-white hover:bg-[var(--primary-hover)]"
+            ? "bg-[var(--primary)] text-[var(--nav-active-text)] hover:bg-[var(--primary-hover)]"
             : "border border-[var(--border-strong)] text-[var(--text)] hover:bg-[var(--surface-2)]"
         }`}
       >
@@ -131,7 +131,7 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link
                 href="/signup"
-                className="rounded-lg bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-white shadow-md transition-colors hover:bg-[var(--primary-hover)]"
+                className="rounded-lg bg-[var(--primary)] px-6 py-3 text-sm font-semibold text-[var(--nav-active-text)] shadow-md transition-colors hover:bg-[var(--primary-hover)]"
               >
                 Start 7-Day Free Trial
               </Link>
