@@ -64,7 +64,7 @@ async function Content({ searchParams }: Props) {
                 ))}
               </select>
             </label>
-            <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Apply</button>
+            <button className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--nav-active-text)] hover:bg-[var(--primary-hover)]">Apply</button>
             {(query.q || statusFilter) && (
               <Link href="/admin/users" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Clear</Link>
             )}

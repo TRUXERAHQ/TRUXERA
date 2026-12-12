@@ -175,7 +175,7 @@ async function AdminIntegrationsContent({ searchParams }: Props) {
             <div className="flex items-end gap-2">
               <button
                 type="submit"
-                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--nav-active-text)] hover:bg-[var(--primary-hover)]"
               >
                 Apply
               </button>

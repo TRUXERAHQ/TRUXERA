@@ -64,7 +64,7 @@ export function SupportReplyForm({
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-semibold text-[var(--nav-active-text)] hover:bg-[var(--primary-hover)] disabled:opacity-50"
         >
           {pending ? "Sending…" : "Send reply"}
         </button>
