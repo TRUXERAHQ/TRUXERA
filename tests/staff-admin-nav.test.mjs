@@ -59,6 +59,10 @@ test("DashboardNav gates the Admin node behind isTruxeraStaff", () => {
     navSource.includes('href: "/admin/integrations"'),
     "Integrations child must link to /admin/integrations",
   );
+  assert.ok(
+    navSource.includes('href: "/admin/users"'),
+    "Users child must link to /admin/users",
+  );
 });
 
 test("Admin nav link carries no org query and no sensitive data", () => {
@@ -89,14 +93,53 @@ test("Admin nav link carries no org query and no sensitive data", () => {
   }
 });
 
-test("mobile drawer derives Admin visibility from the same gated nodes", () => {
-  // drawerNodes is built from `nodes`, so the conditional spread automatically
-  // controls mobile visibility — assert the derivation exists and the admin
-  // id is not force-included in the primary strip.
+test("Admin Support and Feedback are shared by desktop and mobile navigation", () => {
+  const adminIndex = navSource.indexOf('id: "admin"');
+  const adminEnd = navSource.indexOf("} satisfies NavNode", adminIndex);
+  const adminNode = navSource.slice(adminIndex, adminEnd);
+  for (const [label, href, icon] of [
+    ["Support", "/admin/support", "support"],
+    ["Feedback", "/admin/feedback", "message"],
+  ]) {
+    assert.ok(
+      adminNode.includes(`label: "${label}"`) &&
+        adminNode.includes(`href: "${href}"`) &&
+        adminNode.includes(`icon: "${icon}"`),
+      `staff Admin node must include ${label} with its existing destination and icon`,
+    );
+  }
+
+  // Help retains its separate dashboard destinations.
+  assert.ok(
+    navSource.includes('href: href("/dashboard/support")') &&
+      navSource.includes('href: href("/dashboard/feedback")'),
+    "Help must retain Support and Feedback",
+  );
+
+  // Both desktop and mobile render the shared Admin children.
+  const desktopNav = navSource.slice(
+    navSource.indexOf("{/* Desktop nav */}"),
+    navSource.indexOf("{/* Mobile drawer backdrop"),
+  );
+  assert.ok(
+    desktopNav.includes("node.children.map((child) => {"),
+    "desktop dropdown must render the shared node children",
+  );
   assert.ok(
     navSource.includes("const drawerNodes: NavNode[] = nodes.flatMap"),
     "mobile drawer must derive from the gated nodes array",
   );
+  assert.ok(
+    navSource.includes("const filteredChildren = node.children.filter("),
+    "mobile accordion must render the shared node children",
+  );
+  assert.equal(
+    navSource.includes("mobileAdminChildren"),
+    false,
+    "Admin children must not be duplicated in a mobile-only list",
+  );
+
+  // The admin id is not force-included in the primary strip.
   const primaryBlock = navSource.slice(
     navSource.indexOf("PRIMARY_NAV_IDS"),
     navSource.indexOf("];", navSource.indexOf("PRIMARY_NAV_IDS")),
@@ -106,23 +149,6 @@ test("mobile drawer derives Admin visibility from the same gated nodes", () => {
     false,
     "admin must not appear in the mobile primary strip",
   );
-  assert.ok(
-    /node\.id === "admin"\s*\?\s*\[\.\.\.mobileAdminChildren, \.\.\.node\.children\]/.test(
-      navSource,
-    ),
-    "mobile Admin accordion must add mobile-only staff children",
-  );
-  for (const [label, href, icon] of [
-    ["Support", "/admin/support", "support"],
-    ["Feedback", "/admin/feedback", "message"],
-  ]) {
-    assert.ok(
-      navSource.includes(`label: "${label}"`) &&
-        navSource.includes(`href: "${href}"`) &&
-        navSource.includes(`icon: "${icon}"`),
-      `mobile Admin must include the existing ${label} destination`,
-    );
-  }
 });
 
 test("server-side staff guard on /admin routes remains intact", () => {
