@@ -491,18 +491,6 @@ function DashboardNav({
                 href: "/admin/integrations",
               },
               {
-                id: "admin-support",
-                label: "Support",
-                icon: "support",
-                href: "/admin/support",
-              },
-              {
-                id: "admin-feedback",
-                label: "Feedback",
-                icon: "message",
-                href: "/admin/feedback",
-              },
-              {
                 id: "admin-users",
                 label: "Users",
                 icon: "users",
@@ -563,16 +551,19 @@ function DashboardNav({
   const stripItems = nodes
     .flatMap((node) => (node.kind === "link" ? [node] : node.children))
     .filter((item) => PRIMARY_NAV_IDS.has(item.id));
-  // Drawer items are flat top-level links: dropdown nodes contribute their
-  // non-excluded children directly (e.g. Help/Support/Feedback sit beside
-  // Settings and Billing rather than nested under a Help accordion).
-  const drawerNodes: NavNode[] = nodes.flatMap((node) => {
+  // Drawer items render dropdowns as accordion categories with their
+  // non-excluded children nested underneath (e.g. Help contains Support and
+  // Feedback; Admin contains Integrations and Users for staff).
+  const drawerNodes: NavNode[] = nodes.flatMap((node): NavNode[] => {
     if (node.kind === "link") {
       return MOBILE_MENU_EXCLUDE_IDS.has(node.id) ? [] : [node];
     }
-    return node.children
-      .filter((child) => !MOBILE_MENU_EXCLUDE_IDS.has(child.id))
-      .map((child) => ({ kind: "link" as const, ...child }));
+    const filteredChildren = node.children.filter(
+      (child) => !MOBILE_MENU_EXCLUDE_IDS.has(child.id),
+    );
+    return filteredChildren.length > 0
+      ? ([{ ...node, children: filteredChildren }] as NavNode[])
+      : [];
   });
 
   const notificationsNode = nodes.find(
@@ -629,7 +620,7 @@ function DashboardNav({
       <nav
         ref={navRef}
         aria-label="Primary navigation"
-        className="hidden flex-nowrap items-center justify-center gap-x-1 border-t border-[var(--header-border)] bg-[var(--header-bg)] px-4 py-2 backdrop-blur xl:flex [overflow-x:clip]"
+        className="hidden flex-nowrap items-center justify-center gap-x-1 border-t border-[var(--v3-glass-border)] bg-[var(--header-bg)] px-4 py-2 backdrop-blur-md xl:flex [overflow-x:clip]"
       >
         {nodes.map((node) => {
           if (node.kind === "link") {
@@ -670,7 +661,7 @@ function DashboardNav({
               {open && (
                 <div
                   role="menu"
-                  className={`absolute top-full z-30 mt-1 max-h-[calc(100vh-7rem)] min-w-48 overflow-y-auto rounded-lg border border-[var(--border)] bg-[var(--elevated)] py-1 shadow-lg ${
+                  className={`absolute top-full z-30 mt-1 max-h-[calc(100vh-7rem)] min-w-48 overflow-y-auto rounded-lg border border-[var(--v3-glass-border)] bg-[var(--v3-surface-solid)] py-1 shadow-[var(--v3-glass-shadow)] backdrop-blur-md ${
                     node.menuAlign === "right" ? "right-0" : "left-0"
                   }`}
                 >

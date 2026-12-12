@@ -39,6 +39,12 @@
   --nav-active-shadow: 0 0 14px rgb(204 255 0 / 0.3);
   --bg-texture: none;
   --font-feature: normal;
+  /* control-tower glass surfaces */
+  --glass-bg: rgb(15 23 42 / 0.55);
+  --glass-bg-strong: rgb(15 23 42 / 0.78);
+  --glass-border: rgb(148 163 184 / 0.14);
+  --glass-highlight: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 12px 32px rgb(2 6 23 / 0.45);
   color-scheme: dark;
 
   /* semantic tones: bg / border / text (dark-tinted, same hues) */
@@ -92,6 +98,12 @@
   --nav-active-shadow: 0 0 14px rgb(240 185 11 / 0.3);
   --bg-texture: none;
   --font-feature: normal;
+  /* control-tower glass surfaces */
+  --glass-bg: rgb(15 23 42 / 0.55);
+  --glass-bg-strong: rgb(15 23 42 / 0.78);
+  --glass-border: rgb(148 163 184 / 0.14);
+  --glass-highlight: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 12px 32px rgb(2 6 23 / 0.45);
   color-scheme: dark;
 
   --tone-neutral-bg: #111827;
@@ -144,6 +156,12 @@
   --nav-active-shadow: 0 0 0 1px rgb(6 182 212 / 0.4);
   --bg-texture: none;
   --font-feature: "tnum";
+  /* control-tower glass surfaces */
+  --glass-bg: rgb(24 26 32 / 0.6);
+  --glass-bg-strong: rgb(24 26 32 / 0.8);
+  --glass-border: rgb(183 189 198 / 0.15);
+  --glass-highlight: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 
   --tone-neutral-bg: #1e2329;
@@ -196,6 +214,12 @@
   --nav-active-shadow: 0 1px 2px rgb(49 46 129 / 0.15);
   --bg-texture: none;
   --font-feature: normal;
+  /* control-tower glass surfaces */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.85);
+  --glass-border: rgb(99 102 241 / 0.15);
+  --glass-highlight: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 12px 32px rgb(49 46 129 / 0.13);
   color-scheme: light;
 
   --tone-neutral-bg: #f8fafc;
@@ -254,6 +278,12 @@
     transparent 3px
   );
   --font-feature: normal;
+  /* control-tower glass surfaces */
+  --glass-bg: rgb(20 25 32 / 0.6);
+  --glass-bg-strong: rgb(20 25 32 / 0.8);
+  --glass-border: rgb(139 149 165 / 0.16);
+  --glass-highlight: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 
   --tone-neutral-bg: #181d24;
@@ -313,6 +343,7 @@ html:not([data-theme="light"]):not([data-theme="dark"]):not(
 
 html[data-theme="purple"] .bg-background {
   background-image:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 320px),
     radial-gradient(
       1000px 480px at 82% -12%,
       rgb(99 102 241 / 0.18),
@@ -322,6 +353,11 @@ html[data-theme="purple"] .bg-background {
       780px 380px at -12% 24%,
       rgb(14 165 233 / 0.12),
       transparent 55%
+    ),
+    radial-gradient(
+      720px 420px at -8% 108%,
+      rgb(99 102 241 / 0.08),
+      transparent 62%
     );
 }
 
@@ -330,10 +366,16 @@ html:is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data
   .bg-background {
   background-image:
     var(--bg-texture),
+    linear-gradient(180deg, rgb(255 255 255 / 0.025), transparent 300px),
     radial-gradient(
       900px 420px at 85% -10%,
       var(--primary-soft),
       transparent 60%
+    ),
+    radial-gradient(
+      720px 460px at -8% 108%,
+      var(--primary-soft),
+      transparent 62%
     );
 }
 
@@ -658,4 +700,67 @@ html:not([data-theme="light"]):not([data-theme="dark"]):not(
   ):not([data-theme="terminal"])
   :is(.text-slate-300, .text-slate-400, .text-slate-500) {
   color: var(--text-muted);
+}
+
+/* ============================================================
+   TRUXERA Dashboard V3 — Control Tower / Glass Edition
+   Restrained glass tokens layered on top of existing theme vars.
+   70% solid surfaces + 30% restrained glass.
+   Works across all five TRUXERA themes.
+   ============================================================ */
+
+:root {
+  /* V3 glass — inherits per-theme glass tokens for full theme compatibility */
+  --v3-glass-bg: var(--glass-bg);
+  --v3-glass-bg-strong: var(--glass-bg-strong);
+  --v3-glass-border: var(--glass-border);
+  --v3-glass-border-strong: var(--border-strong);
+  --v3-glass-highlight: var(--glass-highlight);
+  --v3-glass-shadow: var(--glass-shadow);
+  --v3-glass-shadow-sm: 0 6px 16px rgb(0 0 0 / 0.15);
+  --v3-surface-solid: var(--surface);
+  --v3-card-bg: var(--surface-2);
+  --v3-border-refined: var(--border);
+  --v3-divider: var(--border);
+  --v3-radius: var(--radius);
+  --v3-radius-lg: var(--radius-lg);
+}
+
+/* V3 utility classes — additive, theme-aware */
+.v3-glass {
+  background: var(--v3-glass-bg);
+  border: 1px solid var(--v3-glass-border);
+  box-shadow: var(--v3-glass-shadow-sm);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.v3-glass-strong {
+  background: var(--v3-glass-bg-strong);
+  border: 1px solid var(--v3-glass-border-strong);
+  box-shadow: var(--v3-glass-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.v3-solid {
+  background: var(--v3-surface-solid);
+  border: 1px solid var(--v3-border-refined);
+  box-shadow: var(--shadow);
+}
+
+.v3-card {
+  background: var(--v3-card-bg);
+  border: 1px solid var(--v3-border-refined);
+  box-shadow: var(--v3-glass-shadow-sm);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.v3-border-refined {
+  border-color: var(--v3-border-refined);
+}
+
+.v3-divider {
+  border-color: var(--v3-divider);
 }

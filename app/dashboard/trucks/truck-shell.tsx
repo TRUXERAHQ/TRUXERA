@@ -51,7 +51,7 @@ export default async function TruckShell({
   return (
     <main className="min-h-screen bg-background text-[var(--text)]">
       <RememberOrganization organizationId={organization.id} />
-      <header className="sticky top-0 z-20 border-b border-[var(--header-border)] bg-[var(--header-bg)] backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[var(--v3-glass-border)] bg-[var(--header-bg)] shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md">
         <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
           <div className="flex h-12 items-center justify-between gap-3 xl:h-14 xl:gap-4">
             <div className="flex min-w-0 items-center gap-6">
@@ -119,7 +119,7 @@ export default async function TruckShell({
           <div className="mx-auto max-w-[1680px] px-4 pt-0 sm:px-6 lg:px-8 xl:pt-4">
             {hero}
           </div>
-          <div className="sticky top-14 z-20 hidden border-t border-[var(--header-border)] bg-[var(--header-bg)] backdrop-blur xl:block">
+          <div className="sticky top-14 z-20 hidden border-t border-[var(--header-border)] bg-[var(--header-bg)] shadow-[var(--glass-shadow)] backdrop-blur-md xl:block">
             <div className="mx-auto max-w-[1680px] px-4 sm:px-6 lg:px-8">
               <DashboardNav
                 orgQuery={orgQuery}
