@@ -233,7 +233,6 @@ function KpiCard({
   label,
   iconClass,
   accentClass,
-  surfaceClass = "bg-white",
   valueClass = "text-slate-950",
   children,
   hint,
@@ -244,7 +243,6 @@ function KpiCard({
   label: string;
   iconClass: string;
   accentClass: string;
-  surfaceClass?: string;
   valueClass?: string;
   children: ReactNode;
   hint?: ReactNode;
@@ -253,7 +251,7 @@ function KpiCard({
 }) {
   return (
     <div
-      className={`flex h-full flex-col rounded-xl border border-slate-200 border-t-2 p-3 shadow-md sm:p-5 ${surfaceClass} ${accentClass}`}
+      className={`flex h-full flex-col rounded-xl border border-[var(--v3-glass-border)] border-t-2 bg-[var(--v3-glass-bg)] p-3 shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md transition-shadow hover:shadow-lg sm:p-5 ${accentClass}`}
     >
       <div className="flex items-center gap-2 sm:gap-3">
         <span
@@ -267,7 +265,7 @@ function KpiCard({
       </div>
       <div
         className={`mt-2 text-2xl font-bold tracking-tight tabular-nums sm:mt-3 sm:text-4xl ${
-          danger ? "text-[#dc2626]" : valueClass
+          danger ? "text-[var(--tone-danger-text)]" : valueClass
         }`}
       >
         {children}
@@ -515,10 +513,9 @@ async function Dashboard({ searchParams }: HomeProps) {
         <KpiCard
           icon="truck"
           label="Active Trucks"
-          iconClass="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white shadow-indigo-500/30"
-          accentClass="border-t-indigo-500"
-          surfaceClass="bg-gradient-to-br from-indigo-50/80 via-white to-white"
-          valueClass="text-indigo-700"
+          iconClass="bg-gradient-to-br from-sky-500 to-sky-600 text-white shadow-sky-500/30"
+          accentClass="border-t-sky-500"
+          valueClass="text-sky-700"
           hint={`${metrics.availableTrucks} available · ${metrics.onRouteTrucks} on route · ${metrics.maintenanceTrucks} maintenance · ${metrics.outOfServiceTrucks} out of service`}
         >
           {data.trucks.length}
@@ -529,7 +526,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           label="Active Drivers"
           iconClass="bg-gradient-to-br from-violet-500 to-violet-600 text-white shadow-violet-500/30"
           accentClass="border-t-violet-500"
-          surfaceClass="bg-gradient-to-br from-violet-50/80 via-white to-white"
           valueClass="text-violet-700"
           hint="Available or on duty"
         >
@@ -541,7 +537,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           label="Total Deliveries"
           iconClass="bg-gradient-to-br from-cyan-500 to-cyan-600 text-white shadow-cyan-500/30"
           accentClass="border-t-cyan-500"
-          surfaceClass="bg-gradient-to-br from-cyan-50/80 via-white to-white"
           valueClass="text-cyan-700"
           hint={`${activeDeliveries.length} open · ${metrics.deliveryStatusCounts.DELIVERED} delivered`}
         >
@@ -553,7 +548,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           label="Active Loads"
           iconClass="bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-blue-500/30"
           accentClass="border-t-blue-500"
-          surfaceClass="bg-gradient-to-br from-blue-50/80 via-white to-white"
           valueClass="text-blue-700"
           hint="Loads with at least one open delivery"
         >
@@ -565,7 +559,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           label="At-Risk Deliveries"
           iconClass="bg-gradient-to-br from-red-500 to-red-600 text-white shadow-red-500/30"
           accentClass="border-t-red-500"
-          surfaceClass="bg-gradient-to-br from-red-50/80 via-white to-white"
           danger
           hint={`High ${activeRiskSummary.HIGH} · Medium ${activeRiskSummary.MEDIUM} · Low ${activeRiskSummary.LOW} · Insufficient data ${activeRiskSummary.insufficientData} · ${activeRiskSummary.requiringIntervention} need review · ${activeRiskSummary.withEligibleReassignment} have an eligible replacement`}
         >
@@ -577,7 +570,6 @@ async function Dashboard({ searchParams }: HomeProps) {
           label="Fleet Availability"
           iconClass="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-emerald-500/30"
           accentClass="border-t-emerald-500"
-          surfaceClass="bg-gradient-to-br from-emerald-50/80 via-white to-white"
           valueClass="text-emerald-700"
           meter={
             metrics.fleetAvailability === null
@@ -606,7 +598,7 @@ async function Dashboard({ searchParams }: HomeProps) {
       </div>
 
       {/* Operational status rail */}
-      <div className="mt-4 rounded-xl border border-indigo-100 bg-white/80 px-4 py-3 shadow-sm backdrop-blur">
+      <div className="mt-4 rounded-xl border border-[var(--v3-glass-border)] bg-[var(--v3-glass-bg)] px-4 py-3 shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700">
             <span
@@ -656,8 +648,8 @@ async function Dashboard({ searchParams }: HomeProps) {
       {/* Main operations workspace: fleet rail | attention + delivery monitor | recovery intelligence */}
       <div className="mt-4 grid gap-5 xl:grid-cols-12">
         {/* Fleet */}
-        <div className="order-2 min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md xl:order-1 xl:col-span-3">
-          <div className="flex items-center justify-between border-b border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-white px-5 py-4">
+        <div className="order-2 min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] xl:order-1 xl:col-span-3">
+          <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
             <div>
               <h2 className="font-semibold text-slate-800">
                 <span
@@ -786,10 +778,10 @@ async function Dashboard({ searchParams }: HomeProps) {
         {/* Center column: attention + delivery monitor */}
         <div className="order-1 flex min-w-0 flex-col gap-5 xl:order-2 xl:col-span-6">
           {/* Attention required */}
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-gradient-to-r from-red-50/60 via-white to-amber-50/40 px-4 py-3">
+          <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-100 text-red-600">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] text-[var(--tone-danger-text)]">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -828,7 +820,7 @@ async function Dashboard({ searchParams }: HomeProps) {
 
             {attentionDeliveries.length === 0 ? (
               <div className="flex items-center gap-2.5 px-4 py-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--tone-success-border)] bg-[var(--tone-success-bg)] text-[var(--tone-success-text)]">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -842,7 +834,7 @@ async function Dashboard({ searchParams }: HomeProps) {
                     <path d="m4.5 12.5 5 5 10-11" />
                   </svg>
                 </span>
-                <p className="text-sm font-medium text-emerald-800">
+                <p className="text-sm font-medium text-[var(--tone-success-text)]">
                   No immediate recovery attention required — no active
                   deliveries are flagged MEDIUM or HIGH risk.
                 </p>
@@ -932,8 +924,8 @@ async function Dashboard({ searchParams }: HomeProps) {
           </section>
 
           {/* Deliveries */}
-          <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md">
-            <div className="flex items-center justify-between border-b border-cyan-100 bg-gradient-to-r from-cyan-50/80 to-white px-5 py-4">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
               <div>
                 <h2 className="font-semibold text-slate-800">
                   <span
@@ -1080,25 +1072,25 @@ async function Dashboard({ searchParams }: HomeProps) {
           </div>
         </div>
         {/* TRUXERA recovery intelligence */}
-        <div className="order-3 min-w-0 overflow-hidden rounded-xl border border-indigo-200 bg-gradient-to-br from-white via-indigo-50/40 to-violet-50/40 p-5 shadow-md xl:col-span-3">
+        <div className="order-3 min-w-0 overflow-hidden rounded-xl border border-[var(--v3-glass-border)] bg-[var(--v3-glass-bg)] p-5 shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md xl:col-span-3">
           <div className="flex flex-col gap-5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 text-[11px] font-bold text-white">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--primary)] text-[11px] font-bold text-[var(--nav-active-text)]">
                   T
                 </span>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--primary-text)]">
                   TRUXERA Recovery Intelligence
                 </p>
               </div>
 
-              <h2 className="mt-2 text-xl font-bold text-slate-950">
+              <h2 className="mt-2 text-xl font-bold text-[var(--text)]">
                 {recoveryDelivery
                   ? "Recovery review"
                   : "No recovery action to review"}
               </h2>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
                 {recoveryDelivery
                   ? `${getDeliveryLabel(recoveryDelivery)} is assessed HIGH with status ${formatLabel(
                       recoveryDelivery.status,
@@ -1161,27 +1153,27 @@ async function Dashboard({ searchParams }: HomeProps) {
           </ol>
 
           <dl className="mt-4 grid grid-cols-3 gap-2">
-            <div className="rounded-lg border border-indigo-100 bg-white/80 px-2.5 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-center">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 High risk
               </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[#dc2626]">
+              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[var(--tone-danger-text)]">
                 {activeRiskSummary.HIGH}
               </dd>
             </div>
-            <div className="rounded-lg border border-indigo-100 bg-white/80 px-2.5 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-center">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 Medium risk
               </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-amber-600">
+              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[var(--tone-warning-text)]">
                 {activeRiskSummary.MEDIUM}
               </dd>
             </div>
-            <div className="rounded-lg border border-indigo-100 bg-white/80 px-2.5 py-2 text-center">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-center">
+              <dt className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)]">
                 Eligible swaps
               </dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums text-indigo-700">
+              <dd className="mt-0.5 text-lg font-bold tabular-nums text-[var(--primary-text)]">
                 {activeRiskSummary.withEligibleReassignment}
               </dd>
             </div>

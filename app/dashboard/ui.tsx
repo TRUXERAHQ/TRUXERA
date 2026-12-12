@@ -13,6 +13,16 @@ export const buttonAccentClass =
 export const buttonDangerClass =
   "inline-flex items-center justify-center rounded-[var(--radius)] border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 shadow-sm transition-colors hover:border-red-400 hover:bg-red-100";
 
+/* V3 Control Tower / Glass Edition — additive utility classes */
+export const v3GlassClass =
+  "rounded-[var(--v3-radius)] border border-[var(--v3-glass-border)] bg-[var(--v3-glass-bg)] shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md";
+export const v3GlassStrongClass =
+  "rounded-[var(--v3-radius-lg)] border border-[var(--v3-glass-border-strong)] bg-[var(--v3-glass-bg-strong)] shadow-[var(--v3-glass-shadow)] backdrop-blur-md";
+export const v3SolidClass =
+  "rounded-[var(--v3-radius-lg)] border border-[var(--v3-border-refined)] bg-[var(--v3-surface-solid)] shadow-[var(--shadow)]";
+export const v3CardClass =
+  "rounded-[var(--v3-radius)] border border-[var(--v3-border-refined)] bg-[var(--v3-card-bg)] shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-sm";
+
 export const inputClass =
   "mt-1 block w-full rounded-[var(--radius)] border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-sm text-[var(--text)] transition-colors placeholder:text-[var(--text-muted)] focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-soft)]";
 
@@ -157,15 +167,17 @@ export function Panel({
   description,
   children,
   className = "",
+  glass = false,
 }: {
   title?: string;
   description?: ReactNode;
   children: ReactNode;
   className?: string;
+  glass?: boolean;
 }) {
   return (
     <section
-      className={`overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-sm ${className}`}
+      className={`overflow-hidden rounded-[var(--v3-radius-lg)] border ${glass ? "border-[var(--v3-glass-border)]" : "border-[var(--border)]"} bg-${glass ? "var(--v3-glass-bg)" : "var(--surface)"} shadow-${glass ? "var(--v3-glass-shadow-sm)" : "var(--shadow)"} ${glass ? "backdrop-blur-md" : ""} ${className}`}
     >
       {title || description ? (
         <div className="border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4">
@@ -191,15 +203,11 @@ export function Panel({
 }
 
 const statTones = {
-  default:
-    "border-[var(--border)] border-l-[var(--primary)] bg-[var(--primary-soft)]",
-  info: "border-[var(--tone-info-border)] border-l-[var(--tone-info-text)] bg-[var(--tone-info-bg)]",
-  success:
-    "border-[var(--tone-success-border)] border-l-[var(--tone-success-text)] bg-[var(--tone-success-bg)]",
-  warning:
-    "border-[var(--tone-warning-border)] border-l-[var(--tone-warning-text)] bg-[var(--tone-warning-bg)]",
-  danger:
-    "border-[var(--tone-danger-border)] border-l-[var(--tone-danger-text)] bg-[var(--tone-danger-bg)]",
+  default: "border-l-[var(--primary)]",
+  info: "border-l-[var(--tone-info-text)]",
+  success: "border-l-[var(--tone-success-text)]",
+  warning: "border-l-[var(--tone-warning-text)]",
+  danger: "border-l-[var(--tone-danger-text)]",
 } as const;
 
 export function Stat({
@@ -214,7 +222,9 @@ export function Stat({
   tone?: keyof typeof statTones;
 }) {
   return (
-    <div className={`rounded-[var(--radius)] border border-l-2 px-4 py-3 ${statTones[tone]}`}>
+    <div
+      className={`rounded-[var(--v3-radius)] border border-[var(--v3-glass-border)] border-l-2 bg-[var(--v3-glass-bg)] px-4 py-3 shadow-[var(--v3-glass-shadow-sm)] backdrop-blur-md ${statTones[tone]}`}
+    >
       <dt className="text-xs font-medium uppercase tracking-wide text-[var(--text-muted)]">
         {label}
       </dt>
