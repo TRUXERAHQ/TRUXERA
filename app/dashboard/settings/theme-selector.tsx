@@ -5,17 +5,17 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 export const THEMES = [
   {
     id: "light",
-    label: "TRUXERA Neon",
-    description: "Dark command center with neon accents",
-    swatch: ["#070B14", "#0F172A", "#CCFF00"],
-    isDefault: false,
+    label: "TRUXERA Light",
+    description: "Default — clean light fleet operations workspace",
+    swatch: ["#F7F9FC", "#FFFFFF", "#4F46E5"],
+    isDefault: true,
   },
   {
     id: "dark",
     label: "TRUXERA Dark",
-    description: "Default — modern fleet command center dark mode",
+    description: "Modern fleet command center dark mode",
     swatch: ["#070B14", "#0F172A", "#F0B90B"],
-    isDefault: true,
+    isDefault: false,
   },
   {
     id: "binance",
@@ -27,7 +27,7 @@ export const THEMES = [
   {
     id: "purple",
     label: "Classic Purple",
-    description: "Original TRUXERA indigo identity",
+    description: "Light control tower with the original TRUXERA indigo identity",
     swatch: ["#EEF0FB", "#FFFFFF", "#4F46E5"],
     isDefault: false,
   },
@@ -42,6 +42,7 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 
+const DEFAULT_THEME_ID: ThemeId = "light";
 const STORAGE_KEY = "truxera-theme";
 
 function ThemeGlyph({ theme }: { theme: (typeof THEMES)[number] }) {
@@ -72,11 +73,11 @@ export default function ThemeSelector() {
     () => false,
   );
   const [active, setActive] = useState<ThemeId>(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return DEFAULT_THEME_ID;
     const stored = window.localStorage.getItem(STORAGE_KEY);
     return THEMES.some((theme) => theme.id === stored)
       ? (stored as ThemeId)
-      : "dark";
+      : DEFAULT_THEME_ID;
   });
 
   useEffect(() => {
