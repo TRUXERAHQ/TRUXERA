@@ -6,7 +6,6 @@ import {
 } from "../settings/organization-settings";
 import {
   ACCOUNT_SUSPENDED_ERROR,
-  canManageAccountStatus,
   isAccountWritable,
   parseAccountStatusChange,
   type AccountStatus,
@@ -219,7 +218,7 @@ type AccountStatusMutationResult =
 
 /**
  * Changes the organization account lifecycle status. Restricted to
- * OWNER/ADMIN via the existing organization-settings authorization. The
+ * TRUXERA staff via the canonical staff authorization boundary. The
  * mutation is non-destructive: no operational data, integrations,
  * credentials, signals, or history are touched. Every transition is
  * recorded as an ACCOUNT_STATUS_CHANGED IntegrationEvent with the actor,
@@ -229,6 +228,7 @@ export async function setOrganizationStatusForUser(
   userId: string,
   organizationId: string,
   values: { status?: unknown; confirm?: unknown },
+  isTruxeraStaff: boolean,
 ): Promise<AccountStatusMutationResult> {
   await connectDatabase();
 
@@ -237,17 +237,11 @@ export async function setOrganizationStatusForUser(
   const target = parsed.target;
 
   return db.transaction(async (tx) => {
-    const membership = await tx.orm.public.Membership.where({
-      userId,
-      organizationId,
-    })
-      .forNoKeyUpdate()
-      .first();
-    if (!membership || !canManageAccountStatus(membership.role)) {
+    if (!isTruxeraStaff) {
       return {
         ok: false,
         error:
-          "Only organization owners and admins can change the account status.",
+          "Only TRUXERA staff can change the account status.",
       };
     }
 

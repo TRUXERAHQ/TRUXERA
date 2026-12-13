@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   ACCOUNT_SUSPENDED_ERROR,
   ACCOUNT_STATUSES,
-  canManageAccountStatus,
   isAccountStatus,
   isAccountWritable,
   parseAccountStatusChange,
 } from "../src/account/account-status.ts";
+import { canAdministerOrganizationSettings } from "../src/settings/organization-settings.ts";
 
 test("account statuses are limited to ACTIVE and SUSPENDED", () => {
   assert.deepEqual([...ACCOUNT_STATUSES].sort(), ["ACTIVE", "SUSPENDED"]);
@@ -65,14 +66,43 @@ test("writability gate fails closed for non-ACTIVE statuses", () => {
   assert.equal(isAccountWritable(null), false);
 });
 
-test("account status changes are restricted to OWNER and ADMIN", () => {
-  assert.equal(canManageAccountStatus("OWNER"), true);
-  assert.equal(canManageAccountStatus("ADMIN"), true);
-  assert.equal(canManageAccountStatus("DISPATCHER"), false);
-  assert.equal(canManageAccountStatus("DRIVER"), false);
-  assert.equal(canManageAccountStatus("VIEWER"), false);
-  assert.equal(canManageAccountStatus(null), false);
-  assert.equal(canManageAccountStatus(undefined), false);
+test("legitimate customer OWNER and ADMIN organization permissions remain", () => {
+  assert.equal(canAdministerOrganizationSettings("OWNER"), true);
+  assert.equal(canAdministerOrganizationSettings("ADMIN"), true);
+  assert.equal(canAdministerOrganizationSettings("DISPATCHER"), false);
+  assert.equal(canAdministerOrganizationSettings("DRIVER"), false);
+  assert.equal(canAdministerOrganizationSettings("VIEWER"), false);
+});
+
+test("Account Status is staff-only in Settings UI", () => {
+  const page = readFileSync(
+    new URL("../app/dashboard/settings/page.tsx", import.meta.url),
+    "utf8",
+  );
+  const sections = readFileSync(
+    new URL("../app/dashboard/settings/settings-sections.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.equal(page.includes("resolveTruxeraStaffAccess"), true);
+  assert.equal(page.includes("isTruxeraStaff={staffAccess.ok}"), true);
+  assert.equal(sections.includes("{isTruxeraStaff &&"), true);
+  assert.equal(sections.includes("<AccountStatusSection"), true);
+});
+
+test("account status mutation requires canonical staff authorization", () => {
+  const actions = readFileSync(
+    new URL("../app/dashboard/settings/actions.ts", import.meta.url),
+    "utf8",
+  );
+  const actionStart = actions.indexOf(
+    "export async function updateAccountStatusAction",
+  );
+  const actionBody = actions.slice(actionStart);
+  const resolverIndex = actionBody.indexOf("resolveTruxeraStaffAccess");
+  const mutationIndex = actionBody.indexOf("setOrganizationStatusForUser");
+  assert.ok(resolverIndex !== -1);
+  assert.ok(mutationIndex > resolverIndex);
+  assert.equal(actionBody.includes("if (!staffAccess.ok)"), true);
 });
 
 test("suspended error message does not delete or threaten data", () => {

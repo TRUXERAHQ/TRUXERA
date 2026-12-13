@@ -428,13 +428,11 @@ function AccountStatusSection({
   organizationName,
   accountStatus,
   account,
-  canAdminister,
 }: {
   organizationId: string;
   organizationName: string;
   accountStatus: AccountStatus;
   account: AccountOverviewView | null;
-  canAdminister: boolean;
 }) {
   const [state, action, pending] = useActionState(
     updateAccountStatusAction,
@@ -495,8 +493,7 @@ function AccountStatusSection({
           )}
         </dl>
 
-        {canAdminister ? (
-          suspended ? (
+        {suspended ? (
             <form action={action}>
               <input
                 type="hidden"
@@ -543,21 +540,16 @@ function AccountStatusSection({
                 </button>
               </div>
             </form>
-          ) : (
-            <div>
-              <button
-                type="button"
-                onClick={() => setConfirmingSuspend(true)}
-                className={buttonSecondaryClass}
-              >
-                Suspend account
-              </button>
-            </div>
-          )
         ) : (
-          <p className="text-xs text-slate-500">
-            Only organization owners and admins can change the account status.
-          </p>
+          <div>
+            <button
+              type="button"
+              onClick={() => setConfirmingSuspend(true)}
+              className={buttonSecondaryClass}
+            >
+              Suspend account
+            </button>
+          </div>
         )}
 
         {state.error && <Notice tone="danger">{state.error}</Notice>}
@@ -582,6 +574,7 @@ export default function SettingsSections({
   connectorCatalog,
   onboarding,
   canManageFleet,
+  isTruxeraStaff,
   accountStatus,
   account,
   reliability,
@@ -601,6 +594,7 @@ export default function SettingsSections({
   connectorCatalog: ConnectorCatalogItem[];
   onboarding: OnboardingView | null;
   canManageFleet: boolean;
+  isTruxeraStaff: boolean;
   accountStatus: AccountStatus;
   account: AccountOverviewView | null;
   reliability: ReliabilityOverview | null;
@@ -749,13 +743,14 @@ export default function SettingsSections({
         <ThemeSelector />
       </Panel>
 
-      <AccountStatusSection
-        organizationId={organizationId}
-        organizationName={organizationName}
-        accountStatus={accountStatus}
-        account={account}
-        canAdminister={canAdminister}
-      />
+      {isTruxeraStaff && (
+        <AccountStatusSection
+          organizationId={organizationId}
+          organizationName={organizationName}
+          accountStatus={accountStatus}
+          account={account}
+        />
+      )}
 
       {onboarding && (
         <Panel
