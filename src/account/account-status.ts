@@ -6,8 +6,6 @@
  * account never deletes operational data.
  */
 
-import { canAdministerOrganizationSettings } from "../settings/organization-settings.ts";
-
 export type AccountStatus = "ACTIVE" | "SUSPENDED";
 
 export const ACCOUNT_STATUSES: readonly AccountStatus[] = [
@@ -16,15 +14,7 @@ export const ACCOUNT_STATUSES: readonly AccountStatus[] = [
 ];
 
 export const ACCOUNT_SUSPENDED_ERROR =
-  "This organization's account is suspended. An owner or admin can reactivate it from Settings.";
-
-/** Account lifecycle changes are restricted to OWNER/ADMIN, matching the
- * existing organization-settings authorization. No new role is introduced. */
-export function canManageAccountStatus(
-  role: string | null | undefined,
-): boolean {
-  return canAdministerOrganizationSettings(role);
-}
+  "This organization's account is suspended. TRUXERA staff can reactivate it from Settings.";
 
 export function isAccountStatus(value: unknown): value is AccountStatus {
   return value === "ACTIVE" || value === "SUSPENDED";

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
+import { resolveTruxeraStaffAccess } from "@/src/auth/truxera-staff";
 import TruckShell from "../trucks/truck-shell";
 import {
   getOperationsPageContext,
@@ -38,6 +39,7 @@ async function SettingsContent({ searchParams }: Props) {
   const params = await searchParams;
   const context = await getOperationsPageContext(params, { subscriptionExempt: true });
   const session = await auth();
+  const staffAccess = await resolveTruxeraStaffAccess(async () => session);
 
   const [integrations, connectorCatalog, accountOverview, reliability] =
     await Promise.all([
@@ -110,6 +112,7 @@ async function SettingsContent({ searchParams }: Props) {
           connectorCatalog={connectorCatalog}
           onboarding={onboarding}
           canManageFleet={canManageFleet(context.membership.role)}
+          isTruxeraStaff={staffAccess.ok}
           accountStatus={context.organization.status}
           account={
             accountOverview

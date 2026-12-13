@@ -117,14 +117,23 @@ test("missing or empty TRUXERA_STAFF_EMAILS fails closed", async () => {
 
 test("organization roles never imply staff access", async () => {
   // The boundary only inspects session.user.id + session.user.email —
-  // membership roles are not an input. A customer OWNER/ADMIN session whose
-  // email is not allowlisted is denied exactly like any other user.
+  // membership roles are not an input. Customer OWNER, ADMIN, and VIEWER
+  // sessions whose email is not allowlisted are denied exactly like any
+  // other user.
   await withStaffEmails("staff@truxera.io", async () => {
-    const ownerSession = {
-      user: { id: "owner-1", email: "owner@customer-fleet.com" },
-    };
-    const access = await resolveTruxeraStaffAccess(async () => ownerSession);
-    assert.deepEqual(access, { ok: false, reason: "not_staff" });
+    for (const role of ["OWNER", "ADMIN", "VIEWER"]) {
+      const customerSession = {
+        user: {
+          id: `customer-${role.toLowerCase()}`,
+          email: "customer@customer-fleet.com",
+          role,
+        },
+      };
+      const access = await resolveTruxeraStaffAccess(
+        async () => customerSession,
+      );
+      assert.deepEqual(access, { ok: false, reason: "not_staff" }, role);
+    }
   });
 });
 

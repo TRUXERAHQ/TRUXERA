@@ -107,6 +107,13 @@ test("disconnect and sync actions delegate to existing pipeline functions", () =
   assert.match(actionsSource, /status === "RUNNING"/);
 });
 
+test("manual sync requires organization administration", () => {
+  const fnStart = dataSource.indexOf("runSyncForIntegration");
+  const fnBody = dataSource.slice(fnStart, fnStart + 8000);
+  assert.match(fnBody, /authorizeOrgAdmin\(userId, organizationId\)/);
+  assert.doesNotMatch(fnBody, /authorizeOrgRead\(userId, organizationId\)/);
+});
+
 test("token form uses password inputs and clears the token after submit", () => {
   assert.match(panelSource, /type="password"/);
   assert.match(panelSource, /autoComplete="off"/);

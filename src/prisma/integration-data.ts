@@ -1340,7 +1340,7 @@ export async function runSyncForIntegration(
   recordsUpdated: number;
   recordsFailed: number;
 }>> {
-  const membership = await authorizeOrgRead(userId, organizationId);
+  const membership = await authorizeOrgAdmin(userId, organizationId);
   if (!membership || !isUuid(integrationId)) {
     return { ok: false, error: "Integration not found." };
   }

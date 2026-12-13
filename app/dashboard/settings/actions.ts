@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { resolveTruxeraStaffAccess } from "@/src/auth/truxera-staff";
 import { isUuid } from "@/src/trucks/truck-policy";
 import { parseOrganizationSettingsInput } from "@/src/settings/organization-settings";
 import {
@@ -49,6 +50,10 @@ export async function updateAccountStatusAction(
 ): Promise<SettingsActionState> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
+  const staffAccess = await resolveTruxeraStaffAccess(async () => session);
+  if (!staffAccess.ok) {
+    return { error: "Only TRUXERA staff can change the account status." };
+  }
 
   const organizationId = formData.get("organizationId");
   if (!isUuid(organizationId)) {
@@ -62,6 +67,7 @@ export async function updateAccountStatusAction(
       status: formData.get("status"),
       confirm: formData.get("confirm"),
     },
+    true,
   );
   if (!result.ok) return { error: result.error };
 
