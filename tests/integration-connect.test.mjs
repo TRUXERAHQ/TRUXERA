@@ -114,6 +114,21 @@ test("manual sync requires organization administration", () => {
   assert.doesNotMatch(fnBody, /authorizeOrgRead\(userId, organizationId\)/);
 });
 
+test("integration admin authorization requires an active organization", () => {
+  const fnStart = dataSource.indexOf("async function authorizeOrgAdmin");
+  const fnBody = dataSource.slice(fnStart, fnStart + 1200);
+  assert.match(fnBody, /isAccountWritable\(organization\.status\)/);
+
+  const oauthStart = dataSource.indexOf(
+    "export async function completeIntegrationOAuth",
+  );
+  const oauthBody = dataSource.slice(oauthStart, oauthStart + 8000);
+  assert.match(
+    oauthBody,
+    /authorizeOrgAdmin\(input\.userId, organizationId\)/,
+  );
+});
+
 test("token form uses password inputs and clears the token after submit", () => {
   assert.match(panelSource, /type="password"/);
   assert.match(panelSource, /autoComplete="off"/);

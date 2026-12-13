@@ -13,6 +13,7 @@ import { getPaddleClient } from "../billing/paddle/client";
 import { getPaddleSubscriptionManagement } from "../billing/paddle/subscription";
 import type { PaddleSubscriptionManagementUrls } from "../billing/paddle/subscription";
 import { hasConsumedTrial } from "../billing/trial";
+import { canAdministerOrganizationSettings } from "../settings/organization-settings";
 
 export type BillingUsage = Record<UsageLimitKey, number>;
 
@@ -53,6 +54,9 @@ export async function getBillingOverviewForUser(
     organizationId,
   );
   if (!membership || !canReadIntegrations(membership.role)) return null;
+  const canManageBilling = canAdministerOrganizationSettings(
+    membership.role,
+  );
 
   const [subscription, trucks, drivers, loads, deliveries, members, integrations] =
     await Promise.all([
@@ -95,6 +99,7 @@ export async function getBillingOverviewForUser(
   // be cached or persisted.
   let managementUrls: PaddleSubscriptionManagementUrls | null = null;
   if (
+    canManageBilling &&
     providerConnected &&
     provider?.key === "paddle" &&
     subscription?.providerSubscriptionId
