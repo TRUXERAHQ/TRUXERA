@@ -444,6 +444,13 @@ html:is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data
   background-image: var(--bg-texture);
 }
 
+/* Terminal primary action surfaces use white text; nav tabs keep their
+   separate nav-active-text token. */
+html[data-theme="binance"]
+  .bg-\[var\(--primary\)\].text-\[var\(--nav-active-text\)\] {
+  color: #ffffff;
+}
+
 ::selection {
   background: var(--primary-soft);
 }
