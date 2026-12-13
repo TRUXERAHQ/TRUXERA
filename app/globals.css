@@ -5,80 +5,92 @@
    Selected in Settings → Appearance, persisted in localStorage.
    ============================================================ */
 
-:root,
-[data-theme="light"] {
-  /* TRUXERA Neon — dark surfaces with neon accent */
-  --app-bg: #070b14;
-  --surface: #0f172a;
-  --surface-2: #111827;
-  --elevated: #111827;
-  --border: #1e293b;
-  --border-strong: #334155;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --primary: #ccff00;
-  --primary-hover: #e0ff4d;
-  --primary-text: #ccff00;
-  --primary-strong: #0b1220;
-  --primary-soft: rgb(204 255 0 / 0.14);
+:root {
+  /* TRUXERA Neon — light glass with neon accents */
+  --app-bg: #f7faf4;
+  --surface: #ffffff;
+  --surface-2: #f7fbed;
+  --elevated: #ffffff;
+  --border: #dce8cf;
+  --border-strong: #bfd69a;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #65a30d;
+  --primary-hover: #4d7c0f;
+  --primary-text: #4d7c0f;
+  --primary-strong: #365314;
+  --primary-soft: rgb(132 204 22 / 0.12);
   --accent: #ccff00;
-  --nav-item-bg: #111827;
-  --nav-item-text: #cbd5e1;
-  --nav-item-border: #1e293b;
-  --nav-hover-bg: rgb(204 255 0 / 0.12);
-  --nav-hover-text: #e0ff4d;
-  --nav-active-bg: #ccff00;
-  --nav-active-text: #0b1220;
-  --input-bg: #0f172a;
-  --input-border: #334155;
-  --header-bg: rgb(7 11 20 / 0.85);
-  --header-border: #1e293b;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --nav-item-bg: #ffffff;
+  --nav-item-text: #475569;
+  --nav-item-border: #dce8cf;
+  --nav-hover-bg: #f0fdf4;
+  --nav-hover-text: #4d7c0f;
+  --nav-active-bg: #84cc16;
+  --nav-active-text: #1a2e05;
+  --input-bg: #ffffff;
+  --input-border: #bfd69a;
+  --header-bg: rgb(255 255 255 / 0.92);
+  --header-border: #dce8cf;
+  --shadow: 0 1px 3px rgb(77 124 15 / 0.08);
   --radius: 0.5rem;
   --radius-lg: 0.75rem;
-  --nav-active-shadow: 0 0 14px rgb(204 255 0 / 0.3);
+  --nav-active-shadow: 0 1px 2px rgb(77 124 15 / 0.18);
   --bg-texture:
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 360px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.68), transparent 360px),
     radial-gradient(
       1120px 640px at 86% -8%,
-      rgb(34 211 238 / 0.12),
+      rgb(132 204 22 / 0.12),
       transparent 68%
     ),
     radial-gradient(
       860px 560px at 6% 22%,
-      rgb(204 255 0 / 0.075),
+      rgb(163 230 53 / 0.08),
       transparent 68%
-    ),
-    radial-gradient(
-      980px 620px at 52% 112%,
-      rgb(79 70 229 / 0.055),
-      transparent 72%
     );
   --font-feature: normal;
   /* control-tower glass surfaces */
-  --glass-bg: rgb(15 23 42 / 0.55);
-  --glass-bg-strong: rgb(15 23 42 / 0.78);
-  --glass-border: rgb(148 163 184 / 0.14);
-  --glass-highlight: rgb(255 255 255 / 0.05);
-  --glass-shadow: 0 12px 32px rgb(2 6 23 / 0.45);
-  color-scheme: dark;
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(132 204 22 / 0.18);
+  --glass-highlight: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 10px 28px rgb(77 124 15 / 0.1);
+  color-scheme: light;
 
-  /* semantic tones: bg / border / text (dark-tinted, same hues) */
-  --tone-neutral-bg: #111827;
-  --tone-neutral-border: #1e293b;
-  --tone-neutral-text: #94a3b8;
-  --tone-success-bg: rgb(34 197 94 / 0.12);
-  --tone-success-border: rgb(34 197 94 / 0.35);
-  --tone-success-text: #4ade80;
-  --tone-warning-bg: rgb(245 158 11 / 0.12);
-  --tone-warning-border: rgb(245 158 11 / 0.35);
-  --tone-warning-text: #fbbf24;
-  --tone-danger-bg: rgb(239 68 68 / 0.12);
-  --tone-danger-border: rgb(239 68 68 / 0.35);
-  --tone-danger-text: #f87171;
-  --tone-info-bg: rgb(6 182 212 / 0.12);
-  --tone-info-border: rgb(6 182 212 / 0.35);
-  --tone-info-text: #22d3ee;
+  --tone-neutral-bg: #f8fafc;
+  --tone-neutral-border: #e2e8f0;
+  --tone-neutral-text: #64748b;
+  --tone-success-bg: #f0fdf4;
+  --tone-success-border: #bbf7d0;
+  --tone-success-text: #15803d;
+  --tone-warning-bg: #fffbeb;
+  --tone-warning-border: #fde68a;
+  --tone-warning-text: #b45309;
+  --tone-danger-bg: #fff1f2;
+  --tone-danger-border: #fecdd3;
+  --tone-danger-text: #be123c;
+  --tone-info-bg: #ecfeff;
+  --tone-info-border: #a5f3fc;
+  --tone-info-text: #0e7490;
+
+  /* Preserve the existing dark-theme literal text fallbacks. */
+  --remap-danger-text: #fda4af;
+  --remap-warning-text: #fbbf24;
+  --remap-success-text: #34d399;
+  --remap-info-text: #22d3ee;
+  --remap-violet-text: #c4b5fd;
+  --remap-purple-text: #d8b4fe;
+  --remap-pink-text: #f0abfc;
+}
+
+[data-theme="light"] {
+  --remap-danger-text: var(--tone-danger-text);
+  --remap-warning-text: var(--tone-warning-text);
+  --remap-success-text: var(--tone-success-text);
+  --remap-info-text: var(--tone-info-text);
+  --remap-violet-text: var(--primary-text);
+  --remap-purple-text: var(--primary-text);
+  --remap-pink-text: var(--primary-text);
 }
 
 [data-theme="dark"] {
@@ -156,87 +168,90 @@
 }
 
 [data-theme="binance"] {
-  /* TRUXERA Terminal — dark, cyan accent, high contrast */
-  --app-bg: #0b0e11;
-  --surface: #181a20;
-  --surface-2: #1e2329;
-  --elevated: #1e2329;
-  --border: #2b3139;
-  --border-strong: #474d57;
-  --text: #eaecef;
-  --text-muted: #848e9c;
-  --primary: #06b6d4;
-  --primary-hover: #22d3ee;
-  --primary-text: #06b6d4;
-  --primary-strong: #0b0e11;
+  /* TRUXERA Terminal — light cyan glass */
+  --app-bg: #f5fbfc;
+  --surface: #ffffff;
+  --surface-2: #f5fcfd;
+  --elevated: #ffffff;
+  --border: #d5e7ea;
+  --border-strong: #b6d5da;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #0891b2;
+  --primary-hover: #0e7490;
+  --primary-text: #0e7490;
+  --primary-strong: #155e75;
   --primary-soft: rgb(6 182 212 / 0.12);
   --accent: #1e9bf0;
-  --nav-item-bg: #1e2329;
-  --nav-item-text: #b7bdc6;
-  --nav-item-border: #2b3139;
-  --nav-hover-bg: rgb(6 182 212 / 0.1);
-  --nav-hover-text: #67e8f9;
+  --nav-item-bg: #ffffff;
+  --nav-item-text: #475569;
+  --nav-item-border: #d5e7ea;
+  --nav-hover-bg: #ecfeff;
+  --nav-hover-text: #0e7490;
   --nav-active-bg: #06b6d4;
   --nav-active-text: #062a33;
-  --input-bg: #181a20;
-  --input-border: #2b3139;
-  --header-bg: rgb(11 14 17 / 0.85);
-  --header-border: #2b3139;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --input-bg: #ffffff;
+  --input-border: #b6d5da;
+  --header-bg: rgb(255 255 255 / 0.92);
+  --header-border: #d5e7ea;
+  --shadow: 0 1px 3px rgb(14 116 144 / 0.08);
   --radius: 0.375rem;
   --radius-lg: 0.5rem;
-  --nav-active-shadow: 0 0 0 1px rgb(6 182 212 / 0.4);
+  --nav-active-shadow: 0 1px 2px rgb(6 182 212 / 0.22);
   --bg-texture:
-    linear-gradient(180deg, rgb(255 255 255 / 0.028), transparent 360px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.7), transparent 360px),
     radial-gradient(
       1080px 620px at 88% -8%,
-      rgb(245 158 11 / 0.115),
+      rgb(6 182 212 / 0.12),
       transparent 68%
     ),
     radial-gradient(
       880px 580px at 8% 24%,
-      rgb(249 115 22 / 0.07),
+      rgb(14 165 233 / 0.07),
       transparent 70%
-    ),
-    radial-gradient(
-      1000px 640px at 55% 112%,
-      rgb(217 119 6 / 0.05),
-      transparent 72%
     );
   --font-feature: "tnum";
   /* control-tower glass surfaces */
-  --glass-bg: rgb(24 26 32 / 0.6);
-  --glass-bg-strong: rgb(24 26 32 / 0.8);
-  --glass-border: rgb(183 189 198 / 0.15);
-  --glass-highlight: rgb(255 255 255 / 0.05);
-  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-  color-scheme: dark;
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(6 182 212 / 0.18);
+  --glass-highlight: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 10px 28px rgb(14 116 144 / 0.1);
+  color-scheme: light;
 
-  --tone-neutral-bg: #1e2329;
-  --tone-neutral-border: #2b3139;
-  --tone-neutral-text: #b7bdc6;
-  --tone-success-bg: rgb(14 203 129 / 0.12);
-  --tone-success-border: rgb(14 203 129 / 0.4);
-  --tone-success-text: #0ecb81;
-  --tone-warning-bg: rgb(240 185 11 / 0.12);
-  --tone-warning-border: rgb(240 185 11 / 0.4);
-  --tone-warning-text: #f0b90b;
-  --tone-danger-bg: rgb(246 70 93 / 0.12);
-  --tone-danger-border: rgb(246 70 93 / 0.4);
-  --tone-danger-text: #f6465d;
-  --tone-info-bg: rgb(30 155 240 / 0.12);
-  --tone-info-border: rgb(30 155 240 / 0.4);
-  --tone-info-text: #1e9bf0;
+  --tone-neutral-bg: #f8fafc;
+  --tone-neutral-border: #e2e8f0;
+  --tone-neutral-text: #64748b;
+  --tone-success-bg: #f0fdf4;
+  --tone-success-border: #bbf7d0;
+  --tone-success-text: #15803d;
+  --tone-warning-bg: #fffbeb;
+  --tone-warning-border: #fde68a;
+  --tone-warning-text: #b45309;
+  --tone-danger-bg: #fff1f2;
+  --tone-danger-border: #fecdd3;
+  --tone-danger-text: #be123c;
+  --tone-info-bg: #ecfeff;
+  --tone-info-border: #a5f3fc;
+  --tone-info-text: #0e7490;
+
+  --remap-danger-text: var(--tone-danger-text);
+  --remap-warning-text: var(--tone-warning-text);
+  --remap-success-text: var(--tone-success-text);
+  --remap-info-text: var(--tone-info-text);
+  --remap-violet-text: var(--primary-text);
+  --remap-purple-text: var(--primary-text);
+  --remap-pink-text: var(--primary-text);
 }
 
 [data-theme="purple"] {
-  /* Classic Purple — preserves the original TRUXERA indigo identity */
-  --app-bg: #eef0fb;
+  /* Classic Purple — light lavender glass */
+  --app-bg: #f7f5ff;
   --surface: #ffffff;
-  --surface-2: #f5f6fd;
+  --surface-2: #faf8ff;
   --elevated: #ffffff;
-  --border: #e0e2f2;
-  --border-strong: #c7c9e8;
+  --border: #e4def8;
+  --border-strong: #cfc5f2;
   --text: #0f172a;
   --text-muted: #5d6b80;
   --primary: #4f46e5;
@@ -244,30 +259,46 @@
   --primary-text: #4f46e5;
   --primary-strong: #312e81;
   --primary-soft: rgb(99 102 241 / 0.1);
-  --accent: #a3e635;
-  --nav-item-bg: #eef0fb;
+  --accent: #7c3aed;
+  --nav-item-bg: #f8f7ff;
   --nav-item-text: #4c4b7a;
-  --nav-item-border: #dddff5;
-  --nav-hover-bg: #e0e7ff;
+  --nav-item-border: #e4def8;
+  --nav-hover-bg: #ede9fe;
   --nav-hover-text: #4338ca;
   --nav-active-bg: #4f46e5;
   --nav-active-text: #ffffff;
   --input-bg: #ffffff;
-  --input-border: #c7c9e8;
-  --header-bg: rgb(255 255 255 / 0.85);
-  --header-border: #e0e7ff;
-  --shadow: 0 1px 2px rgb(49 46 129 / 0.08);
+  --input-border: #cfc5f2;
+  --header-bg: rgb(255 255 255 / 0.92);
+  --header-border: #e4def8;
+  --shadow: 0 1px 3px rgb(49 46 129 / 0.08);
   --radius: 0.5rem;
   --radius-lg: 0.75rem;
   --nav-active-shadow: 0 1px 2px rgb(49 46 129 / 0.15);
-  --bg-texture: none;
+  --bg-texture:
+    linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 320px),
+    radial-gradient(
+      1000px 480px at 82% -12%,
+      rgb(99 102 241 / 0.14),
+      transparent 62%
+    ),
+    radial-gradient(
+      780px 380px at -12% 24%,
+      rgb(124 58 237 / 0.1),
+      transparent 55%
+    ),
+    radial-gradient(
+      720px 420px at -8% 108%,
+      rgb(139 92 246 / 0.08),
+      transparent 62%
+    );
   --font-feature: normal;
   /* control-tower glass surfaces */
   --glass-bg: rgb(255 255 255 / 0.72);
   --glass-bg-strong: rgb(255 255 255 / 0.85);
-  --glass-border: rgb(99 102 241 / 0.15);
+  --glass-border: rgb(99 102 241 / 0.16);
   --glass-highlight: rgb(255 255 255 / 0.65);
-  --glass-shadow: 0 12px 32px rgb(49 46 129 / 0.13);
+  --glass-shadow: 0 10px 28px rgb(49 46 129 / 0.1);
   color-scheme: light;
 
   --tone-neutral-bg: #f8fafc;
@@ -288,77 +319,80 @@
 }
 
 [data-theme="terminal"] {
-  /* TRUXERA Ops — dark ops console, pink accent */
-  --app-bg: #0b0d10;
-  --surface: #141920;
-  --surface-2: #1a2029;
-  --elevated: #1a2029;
-  --border: #2e3542;
-  --border-strong: #454e5c;
-  --text: #f1f5f9;
-  --text-muted: #8b95a5;
-  --primary: #ec4899;
-  --primary-hover: #f472b6;
-  --primary-text: #ec4899;
-  --primary-strong: #ec4899;
-  --primary-soft: rgb(236 72 153 / 0.14);
+  /* TRUXERA Ops — light pink/magenta glass */
+  --app-bg: #fff8fb;
+  --surface: #ffffff;
+  --surface-2: #fff7fa;
+  --elevated: #ffffff;
+  --border: #f1d5e3;
+  --border-strong: #e3b4cb;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #db2777;
+  --primary-hover: #be185d;
+  --primary-text: #be185d;
+  --primary-strong: #9d174d;
+  --primary-soft: rgb(236 72 153 / 0.1);
   --accent: #38bdf8;
-  --nav-item-bg: #1a2029;
-  --nav-item-text: #b8c0cc;
-  --nav-item-border: #2e3542;
-  --nav-hover-bg: rgb(236 72 153 / 0.1);
-  --nav-hover-text: #f9a8d4;
+  --nav-item-bg: #ffffff;
+  --nav-item-text: #475569;
+  --nav-item-border: #f1d5e3;
+  --nav-hover-bg: #fce7f3;
+  --nav-hover-text: #be185d;
   --nav-active-bg: #ec4899;
-  --nav-active-text: #1a0d02;
-  --input-bg: #141920;
-  --input-border: #2e3542;
-  --header-bg: rgb(11 13 16 / 0.85);
-  --header-border: #2e3542;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --nav-active-text: #4a0519;
+  --input-bg: #ffffff;
+  --input-border: #e3b4cb;
+  --header-bg: rgb(255 255 255 / 0.92);
+  --header-border: #f1d5e3;
+  --shadow: 0 1px 3px rgb(190 24 93 / 0.08);
   --radius: 0.25rem;
   --radius-lg: 0.375rem;
-  --nav-active-shadow: 0 0 16px rgb(236 72 153 / 0.35);
+  --nav-active-shadow: 0 1px 2px rgb(190 24 93 / 0.18);
   --bg-texture:
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 360px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.68), transparent 360px),
     radial-gradient(
       1100px 640px at 86% -8%,
-      rgb(59 130 246 / 0.12),
+      rgb(236 72 153 / 0.12),
       transparent 68%
     ),
     radial-gradient(
       850px 560px at 6% 24%,
-      rgb(99 102 241 / 0.085),
+      rgb(244 114 182 / 0.08),
       transparent 68%
-    ),
-    radial-gradient(
-      1000px 620px at 55% 112%,
-      rgb(14 165 233 / 0.055),
-      transparent 72%
     );
   --font-feature: normal;
   /* control-tower glass surfaces */
-  --glass-bg: rgb(20 25 32 / 0.6);
-  --glass-bg-strong: rgb(20 25 32 / 0.8);
-  --glass-border: rgb(139 149 165 / 0.16);
-  --glass-highlight: rgb(255 255 255 / 0.05);
-  --glass-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
-  color-scheme: dark;
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(236 72 153 / 0.18);
+  --glass-highlight: rgb(255 255 255 / 0.65);
+  --glass-shadow: 0 10px 28px rgb(190 24 93 / 0.1);
+  color-scheme: light;
 
-  --tone-neutral-bg: #181d24;
-  --tone-neutral-border: #2b3139;
-  --tone-neutral-text: #8b95a5;
-  --tone-success-bg: rgb(34 197 94 / 0.12);
-  --tone-success-border: rgb(34 197 94 / 0.35);
-  --tone-success-text: #4ade80;
-  --tone-warning-bg: rgb(245 158 11 / 0.13);
-  --tone-warning-border: rgb(245 158 11 / 0.4);
-  --tone-warning-text: #fbbf24;
-  --tone-danger-bg: rgb(239 68 68 / 0.12);
-  --tone-danger-border: rgb(239 68 68 / 0.35);
-  --tone-danger-text: #f87171;
-  --tone-info-bg: rgb(56 189 248 / 0.12);
-  --tone-info-border: rgb(56 189 248 / 0.35);
-  --tone-info-text: #38bdf8;
+  --tone-neutral-bg: #f8fafc;
+  --tone-neutral-border: #e2e8f0;
+  --tone-neutral-text: #64748b;
+  --tone-success-bg: #f0fdf4;
+  --tone-success-border: #bbf7d0;
+  --tone-success-text: #15803d;
+  --tone-warning-bg: #fffbeb;
+  --tone-warning-border: #fde68a;
+  --tone-warning-text: #b45309;
+  --tone-danger-bg: #fff1f2;
+  --tone-danger-border: #fecdd3;
+  --tone-danger-text: #be123c;
+  --tone-info-bg: #fdf2f8;
+  --tone-info-border: #fbcfe8;
+  --tone-info-text: #be185d;
+
+  --remap-danger-text: var(--tone-danger-text);
+  --remap-warning-text: var(--tone-warning-text);
+  --remap-success-text: var(--tone-success-text);
+  --remap-info-text: var(--tone-info-text);
+  --remap-violet-text: var(--primary-text);
+  --remap-purple-text: var(--primary-text);
+  --remap-pink-text: var(--primary-text);
 }
 
 /* ---------- base ---------- */
@@ -382,7 +416,7 @@ body {
   }
 }
 
-/* Decorative gradient — purple theme only (all other themes are dark) */
+/* Fallback tint for themes without a dedicated page texture */
 html:not([data-theme="light"]):not([data-theme="dark"]):not(
     [data-theme="binance"]
   ):not([data-theme="terminal"])
@@ -401,26 +435,10 @@ html:not([data-theme="light"]):not([data-theme="dark"]):not(
 }
 
 html[data-theme="purple"] .bg-background {
-  background-image:
-    linear-gradient(180deg, rgb(255 255 255 / 0.55), transparent 320px),
-    radial-gradient(
-      1000px 480px at 82% -12%,
-      rgb(99 102 241 / 0.18),
-      transparent 62%
-    ),
-    radial-gradient(
-      780px 380px at -12% 24%,
-      rgb(14 165 233 / 0.12),
-      transparent 55%
-    ),
-    radial-gradient(
-      720px 420px at -8% 108%,
-      rgb(99 102 241 / 0.08),
-      transparent 62%
-    );
+  background-image: var(--bg-texture);
 }
 
-/* Dark themes use their theme-specific atmospheric layers. */
+/* Theme-specific atmospheric layers. */
 html:is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   .bg-background {
   background-image: var(--bg-texture);
@@ -646,30 +664,30 @@ html:is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data
   :is(.text-rose-500, .text-rose-600, .text-rose-700, .text-rose-800,
   .text-rose-900, .text-red-500, .text-red-600, .text-red-700,
   .text-red-800, .text-red-900) {
-  color: #fda4af;
+  color: var(--remap-danger-text, #fda4af);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-amber-500, .text-amber-600, .text-amber-700, .text-amber-800,
   .text-amber-900, .text-yellow-500, .text-yellow-600, .text-yellow-700,
   .text-yellow-800, .text-yellow-900) {
-  color: #fbbf24;
+  color: var(--remap-warning-text, #fbbf24);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-emerald-500, .text-emerald-600, .text-emerald-700,
   .text-emerald-800, .text-emerald-900, .text-green-500, .text-green-600,
   .text-green-700, .text-green-800, .text-green-900) {
-  color: #34d399;
+  color: var(--remap-success-text, #34d399);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-teal-500, .text-teal-600, .text-teal-700, .text-teal-800,
   .text-cyan-500, .text-cyan-600, .text-cyan-700, .text-cyan-800) {
-  color: #22d3ee;
+  color: var(--remap-info-text, #22d3ee);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-sky-500, .text-sky-600, .text-sky-700, .text-sky-800,
   .text-blue-500, .text-blue-600, .text-blue-700, .text-blue-800,
   .text-blue-900) {
-  color: #60a5fa;
+  color: var(--remap-info-text, #60a5fa);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-indigo-500, .text-indigo-600, .text-indigo-700,
@@ -679,18 +697,18 @@ html:is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-violet-500, .text-violet-600, .text-violet-700,
   .text-violet-800, .text-violet-900) {
-  color: #c4b5fd;
+  color: var(--remap-violet-text, #c4b5fd);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-purple-500, .text-purple-600, .text-purple-700,
   .text-purple-800, .text-purple-900) {
-  color: #d8b4fe;
+  color: var(--remap-purple-text, #d8b4fe);
 }
 :is([data-theme="light"], [data-theme="dark"], [data-theme="binance"], [data-theme="terminal"])
   :is(.text-fuchsia-500, .text-fuchsia-600, .text-fuchsia-700,
   .text-fuchsia-800, .text-pink-500, .text-pink-600, .text-pink-700,
   .text-pink-800) {
-  color: #f0abfc;
+  color: var(--remap-pink-text, #f0abfc);
 }
 
 /* tinted rings → hue-tinted focus rings */
