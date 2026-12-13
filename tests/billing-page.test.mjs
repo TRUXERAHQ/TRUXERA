@@ -307,18 +307,9 @@ test("trial users keep normal operational UX (no fake read-only UI)", () => {
 });
 
 test("dashboard recovery reassign CTA links to dispatch", () => {
-  const controlTower = readFileSync(
-    new URL("../app/dashboard/control-tower.tsx", import.meta.url),
-    "utf8",
-  );
-  assert.equal(
-    controlTower.includes("/dashboard/dispatch?organizationId="),
-    true,
-  );
-  assert.equal(/Reassign\s*<\/Link>/.test(controlTower), true);
+  const home = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.equal(home.includes("/dashboard/dispatch?organizationId="), true);
+  assert.equal(/Reassign\s*<\/Link>/.test(home), true);
   // Only "Ignore" may remain a disabled placeholder button.
-  assert.equal(
-    controlTower.split("cursor-not-allowed opacity-60").length - 1,
-    1,
-  );
+  assert.equal(home.split("cursor-not-allowed opacity-60").length - 1, 1);
 });

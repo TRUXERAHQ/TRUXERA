@@ -277,7 +277,7 @@ function DashboardNav({
   useEffect(() => {
     queueMicrotask(() => {
       setMounted(true);
-      setActiveTheme(document.documentElement.dataset.theme || "light");
+      setActiveTheme(document.documentElement.dataset.theme || "dark");
       setControlsTarget(document.getElementById("truxera-mobile-controls"));
       setStripTarget(document.getElementById("truxera-mobile-navstrip"));
       setThemeToggleTarget(document.getElementById("truxera-theme-toggle"));
@@ -295,10 +295,11 @@ function DashboardNav({
     setActiveTheme(id);
   };
   const isDarkTheme =
+    activeTheme === "light" ||
     activeTheme === "dark" ||
     activeTheme === "binance" ||
     activeTheme === "terminal";
-  const toggleTheme = () => applyTheme(isDarkTheme ? "light" : "dark");
+  const toggleTheme = () => applyTheme(isDarkTheme ? "purple" : "dark");
 
   // Lock background scrolling while the mobile drawer is open. The drawer is
   // portaled to document.body so it escapes the header's backdrop-filter
