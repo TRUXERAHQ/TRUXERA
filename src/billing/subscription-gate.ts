@@ -1,7 +1,9 @@
 import { connectDatabase, db } from "../prisma/db";
+import { resolveTruxeraStaffAccess } from "../auth/truxera-staff";
 import {
   operationalMutationDenial,
   organizationHasOperationalAccess,
+  resolveOperationalAccessForUser,
   subscriptionAllowsOperationalMutations,
   type BillingSubscriptionRecord,
   type OperationalMutationDenial,
@@ -51,7 +53,14 @@ export async function checkOperationalAccess(input: {
   organizationId: string;
   organizationCreatedAt: Date | string | null | undefined;
 }): Promise<boolean> {
-  return (await getOperationalAccess(input)).allowed;
+  const staffAccess = await resolveTruxeraStaffAccess();
+  const organizationAllowed = staffAccess.ok
+    ? false
+    : (await getOperationalAccess(input)).allowed;
+  return resolveOperationalAccessForUser({
+    isTruxeraStaff: staffAccess.ok,
+    organizationAllowed,
+  });
 }
 
 /** User-safe denial message for blocked operational mutations. */

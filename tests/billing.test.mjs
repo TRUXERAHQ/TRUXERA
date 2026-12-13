@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
   BILLING_PLANS,
   checkUsageWithinLimit,
@@ -11,6 +12,7 @@ import {
   organizationHasOperationalAccess,
   operationalMutationDenial,
   resolveBillingState,
+  resolveOperationalAccessForUser,
   subscriptionAllowsOperationalMutations,
   subscriptionGrantsOperationalAccess,
   resolveEffectivePlan,
@@ -400,6 +402,58 @@ test("subscription gate: ACTIVE grants access, PAUSED and CANCELED do not", () =
     false,
   );
   assert.equal(subscriptionGrantsOperationalAccess(null), false);
+});
+
+test("TRUXERA staff bypasses a missing subscription", () => {
+  const gate = readFileSync(
+    new URL("../src/billing/subscription-gate.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(gate.includes("resolveTruxeraStaffAccess"), true);
+  assert.equal(gate.includes("resolveOperationalAccessForUser"), true);
+  assert.equal(
+    resolveOperationalAccessForUser({
+      isTruxeraStaff: true,
+      organizationAllowed: false,
+    }),
+    true,
+  );
+});
+
+test("normal user without subscription remains restricted", () => {
+  assert.equal(
+    resolveOperationalAccessForUser({
+      isTruxeraStaff: false,
+      organizationAllowed: false,
+    }),
+    false,
+  );
+});
+
+test("active and trial organization access remains allowed", () => {
+  assert.equal(
+    resolveOperationalAccessForUser({
+      isTruxeraStaff: false,
+      organizationAllowed: true,
+    }),
+    true,
+  );
+});
+
+test("canceled subscription and blocked account restrictions remain", () => {
+  assert.equal(
+    resolveOperationalAccessForUser({
+      isTruxeraStaff: false,
+      organizationAllowed: false,
+    }),
+    false,
+  );
+  const proxy = readFileSync(
+    new URL("../proxy.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(proxy.includes("accountStatus === \"BLOCKED\""), true);
+  assert.equal(proxy.includes("/account/suspended"), true);
 });
 
 test("subscription gate: internal trial grants access only while unexpired", () => {

@@ -452,6 +452,13 @@ export function organizationHasOperationalAccess(input: {
   return subscriptionGrantsOperationalAccess(input.subscription);
 }
 
+export function resolveOperationalAccessForUser(input: {
+  isTruxeraStaff: boolean;
+  organizationAllowed: boolean;
+}): boolean {
+  return input.isTruxeraStaff || input.organizationAllowed;
+}
+
 /**
  * Mutation-level gate for TRUXERA-internal operational writes.
  *
