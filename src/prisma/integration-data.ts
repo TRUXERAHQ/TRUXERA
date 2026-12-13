@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { connectDatabase, db } from "./db";
 import { getMembershipForUserInOrganization } from "./organization-data";
 import { isUuid } from "@/src/trucks/truck-policy";
+import { isAccountWritable } from "@/src/account/account-status";
 import {
   canAdministerIntegrations,
   canReadIntegrations,
@@ -260,6 +261,12 @@ async function authorizeOrgAdmin(userId: string, organizationId: string) {
     organizationId,
   );
   if (!membership || !canAdministerIntegrations(membership.role)) return null;
+  const organization = await db.orm.public.Organization.where({
+    id: organizationId,
+  })
+    .select("status")
+    .first();
+  if (!organization || !isAccountWritable(organization.status)) return null;
   return membership;
 }
 
@@ -1125,11 +1132,8 @@ export async function completeIntegrationOAuth(input: {
     };
   }
 
-  const membership = await getMembershipForUserInOrganization(
-    input.userId,
-    organizationId,
-  );
-  if (!membership || !canAdministerIntegrations(membership.role)) {
+  const membership = await authorizeOrgAdmin(input.userId, organizationId);
+  if (!membership) {
     return {
       ok: false,
       error: "Only organization owners and admins can complete connections.",

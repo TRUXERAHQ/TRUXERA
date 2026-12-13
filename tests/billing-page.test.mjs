@@ -215,6 +215,15 @@ test("subscription gate is enforced server-side with billing exemptions", () => 
   assert.equal(billing.includes("subscriptionExempt: true"), true);
 });
 
+test("billing management URLs are generated only for organization admins", () => {
+  const data = readFileSync(
+    new URL("../src/prisma/billing-data.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal(data.includes("canAdministerOrganizationSettings"), true);
+  assert.equal(data.includes("canManageBilling &&"), true);
+});
+
 test("operational mutations are gated at the data layer, not just pages", () => {
   const operationsData = readFileSync(
     new URL("../src/prisma/operations-data.ts", import.meta.url),
