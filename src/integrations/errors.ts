@@ -26,12 +26,21 @@ const RETRYABLE_CODES = new Set<IntegrationErrorCode>([
 export class IntegrationError extends Error {
   readonly code: IntegrationErrorCode;
   readonly retryable: boolean;
+  /** Provider-supplied Retry-After hint in milliseconds, when known. */
+  readonly retryAfterMs?: number;
 
-  constructor(code: IntegrationErrorCode, message: string, options?: ErrorOptions) {
+  constructor(
+    code: IntegrationErrorCode,
+    message: string,
+    options?: ErrorOptions & { retryAfterMs?: number },
+  ) {
     super(message, options);
     this.name = "IntegrationError";
     this.code = code;
     this.retryable = RETRYABLE_CODES.has(code);
+    if (typeof options?.retryAfterMs === "number" && options.retryAfterMs > 0) {
+      this.retryAfterMs = options.retryAfterMs;
+    }
   }
 }
 

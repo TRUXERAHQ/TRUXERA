@@ -2,7 +2,9 @@ import { connectDatabase, db } from "../../prisma/db.ts";
 import type {
   MaterializeRepository,
   OperationalDeliveryFields,
+  OperationalDriverFields,
   OperationalLoadFields,
+  OperationalTruckFields,
 } from "./types.ts";
 
 type Executor = Pick<typeof db, "orm">;
@@ -27,6 +29,10 @@ const DELIVERY_FIELDS = [
   "deliveryWindowEnd",
   "eta",
 ] as const;
+
+const TRUCK_FIELDS = ["unitNumber", "vin"] as const;
+
+const DRIVER_FIELDS = ["name", "phone", "licenseNumber"] as const;
 
 export function createConnectedDataRepository(
   executor?: Executor,
@@ -152,6 +158,89 @@ export function createConnectedDataRepository(
       return rows.reduce((max, row) => Math.max(max, row.stopNumber), 0);
     },
 
+    async findTruckById({ organizationId, id }) {
+      await connectDatabase();
+      return orm().public.Truck.where({ organizationId, id }).first();
+    },
+
+    async findTruckByUnitNumber({ organizationId, unitNumber }) {
+      await connectDatabase();
+      return orm().public.Truck.where({ organizationId, unitNumber })
+        .select("id")
+        .first();
+    },
+
+    async findTruckByVin({ organizationId, vin }) {
+      await connectDatabase();
+      const rows = await orm().public.Truck.where({ organizationId, vin })
+        .select("id")
+        .all();
+      return rows[0] ?? null;
+    },
+
+    async createTruck({ organizationId, fields }) {
+      await connectDatabase();
+      if (!fields.unitNumber?.trim()) {
+        throw new Error("External truck is missing a unit number.");
+      }
+      const row = await orm().public.Truck.create({
+        organizationId,
+        unitNumber: fields.unitNumber.trim(),
+        vin: fields.vin?.trim() || null,
+      });
+      return { id: row.id };
+    },
+
+    async updateTruckFields({ organizationId, id, fields }) {
+      await connectDatabase();
+      const update: Record<string, unknown> = {};
+      for (const key of TRUCK_FIELDS) {
+        if (key in fields) update[key] = fields[key];
+      }
+      if (Object.keys(update).length === 0) return;
+      await orm().public.Truck.where({ organizationId, id }).update(update as never);
+    },
+
+    async findDriverById({ organizationId, id }) {
+      await connectDatabase();
+      return orm().public.Driver.where({ organizationId, id }).first();
+    },
+
+    async findDriverByLicenseNumber({ organizationId, licenseNumber }) {
+      await connectDatabase();
+      const rows = await orm().public.Driver.where({
+        organizationId,
+        licenseNumber,
+      })
+        .select("id")
+        .all();
+      return rows[0] ?? null;
+    },
+
+    async createDriver({ organizationId, fields }) {
+      await connectDatabase();
+      if (!fields.name?.trim()) {
+        throw new Error("External driver is missing a name.");
+      }
+      const row = await orm().public.Driver.create({
+        organizationId,
+        name: fields.name.trim(),
+        phone: fields.phone?.trim() || null,
+        licenseNumber: fields.licenseNumber?.trim() || null,
+      });
+      return { id: row.id };
+    },
+
+    async updateDriverFields({ organizationId, id, fields }) {
+      await connectDatabase();
+      const update: Record<string, unknown> = {};
+      for (const key of DRIVER_FIELDS) {
+        if (key in fields) update[key] = fields[key];
+      }
+      if (Object.keys(update).length === 0) return;
+      await orm().public.Driver.where({ organizationId, id }).update(update as never);
+    },
+
     async linkExternalRecord({ organizationId, recordId, internalKind, internalId }) {
       await connectDatabase();
       await orm().public.ExternalRecord.where({
@@ -179,4 +268,9 @@ export function createConnectedDataRepository(
   };
 }
 
-export type { OperationalLoadFields, OperationalDeliveryFields };
+export type {
+  OperationalLoadFields,
+  OperationalDeliveryFields,
+  OperationalTruckFields,
+  OperationalDriverFields,
+};

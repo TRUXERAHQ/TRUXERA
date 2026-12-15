@@ -58,3 +58,25 @@ export const DELIVERY_FIELD_OWNERSHIP = {
   recipientName: "TRUXERA_OWNED",
   reference: "TRUXERA_OWNED",
 } as const satisfies Record<string, FieldOwnership>;
+
+/**
+ * Truck fields an external fleet provider may refresh. `status`,
+ * `capacityKg`, `currentLocation`, `locationUpdatedAt`, and
+ * `deactivatedAt` are TRUXERA-owned and are never written by sync —
+ * operational status is a dispatcher decision, not provider data.
+ */
+export const TRUCK_FIELD_OWNERSHIP = {
+  unitNumber: "SHARED_REFRESHED",
+  vin: "SHARED_REFRESHED",
+} as const satisfies Record<string, FieldOwnership>;
+
+/**
+ * Driver fields an external fleet provider may refresh. `status`,
+ * `userId`, and all assignment/truck relationships are TRUXERA-owned
+ * and are never written by sync.
+ */
+export const DRIVER_FIELD_OWNERSHIP = {
+  name: "SHARED_REFRESHED",
+  phone: "SHARED_REFRESHED",
+  licenseNumber: "SHARED_REFRESHED",
+} as const satisfies Record<string, FieldOwnership>;

@@ -133,6 +133,12 @@ export function assertMotiveOk(
     throw new IntegrationError(
       "RATE_LIMITED",
       `Motive rate limited ${what} (429).${wait}`,
+      {
+        retryAfterMs:
+          retryAfterSeconds && retryAfterSeconds > 0
+            ? retryAfterSeconds * 1000
+            : undefined,
+      },
     );
   }
   if (status >= 500) {

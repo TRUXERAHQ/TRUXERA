@@ -131,6 +131,12 @@ export function assertSamsaraOk(
     throw new IntegrationError(
       "RATE_LIMITED",
       `Samsara rate limited ${what} (429).${wait}`,
+      {
+        retryAfterMs:
+          retryAfterSeconds && retryAfterSeconds > 0
+            ? retryAfterSeconds * 1000
+            : undefined,
+      },
     );
   }
   if (status >= 500) {

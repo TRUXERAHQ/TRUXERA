@@ -3,6 +3,7 @@ import type { IntegrationCredentialPayload } from "./auth.ts";
 import type { SyncTrigger } from "./types.ts";
 import { IntegrationError, toSafeIntegrationError } from "./errors.ts";
 import { stableChecksum } from "./normalize.ts";
+import { executeWithRetry, type RetryPolicy } from "./retry.ts";
 
 export type SyncRunRecord = {
   id: string;
@@ -92,6 +93,9 @@ export async function runIntegrationSync(input: {
   cursor: string | null;
   initiatedByUserId?: string | null;
   signal?: AbortSignal;
+  /** Optional retry policy applied to the provider fetch only. When
+   * omitted the fetch runs exactly once, preserving prior behavior. */
+  retry?: RetryPolicy;
 }): Promise<SyncOutcome> {
   const { connector, backend } = input;
   const startedAt = new Date();
@@ -116,7 +120,9 @@ export async function runIntegrationSync(input: {
   };
 
   try {
-    const result = await connector.fetchChanges(ctx);
+    const result = input.retry
+      ? await executeWithRetry(() => connector.fetchChanges(ctx), input.retry)
+      : await connector.fetchChanges(ctx);
 
     let created = 0;
     let updated = 0;

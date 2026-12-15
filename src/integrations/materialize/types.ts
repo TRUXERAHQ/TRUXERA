@@ -18,11 +18,26 @@ export type OperationalDeliveryFields = {
   stopSortKey: number | null;
 };
 
+export type OperationalTruckFields = {
+  unitNumber: string | null;
+  vin: string | null;
+};
+
+export type OperationalDriverFields = {
+  name: string | null;
+  phone: string | null;
+  licenseNumber: string | null;
+};
+
 export type OperationalEntityMapper = {
-  mapLoad(payload: Record<string, unknown>): OperationalLoadFields | null;
-  mapDelivery(
+  mapLoad?(payload: Record<string, unknown>): OperationalLoadFields | null;
+  mapDelivery?(
     payload: Record<string, unknown>,
   ): OperationalDeliveryFields | null;
+  mapTruck?(payload: Record<string, unknown>): OperationalTruckFields | null;
+  mapDriver?(
+    payload: Record<string, unknown>,
+  ): OperationalDriverFields | null;
 };
 
 export type MaterializeRecordRef = ExternalRef & {
@@ -70,6 +85,53 @@ export type MaterializeRepository = {
     id: string;
   }): Promise<Record<string, unknown> | null>;
 
+  findTruckById(input: {
+    organizationId: string;
+    id: string;
+  }): Promise<Record<string, unknown> | null>;
+
+  findTruckByUnitNumber(input: {
+    organizationId: string;
+    unitNumber: string;
+  }): Promise<{ id: string } | null>;
+
+  findTruckByVin(input: {
+    organizationId: string;
+    vin: string;
+  }): Promise<{ id: string } | null>;
+
+  createTruck(input: {
+    organizationId: string;
+    fields: OperationalTruckFields;
+  }): Promise<{ id: string }>;
+
+  updateTruckFields(input: {
+    organizationId: string;
+    id: string;
+    fields: Partial<OperationalTruckFields>;
+  }): Promise<void>;
+
+  findDriverById(input: {
+    organizationId: string;
+    id: string;
+  }): Promise<Record<string, unknown> | null>;
+
+  findDriverByLicenseNumber(input: {
+    organizationId: string;
+    licenseNumber: string;
+  }): Promise<{ id: string } | null>;
+
+  createDriver(input: {
+    organizationId: string;
+    fields: OperationalDriverFields;
+  }): Promise<{ id: string }>;
+
+  updateDriverFields(input: {
+    organizationId: string;
+    id: string;
+    fields: Partial<OperationalDriverFields>;
+  }): Promise<void>;
+
   createDelivery(input: {
     organizationId: string;
     loadId: string;
@@ -91,7 +153,7 @@ export type MaterializeRepository = {
   linkExternalRecord(input: {
     organizationId: string;
     recordId: string;
-    internalKind: "Load" | "Delivery";
+    internalKind: "Load" | "Delivery" | "Truck" | "Driver";
     internalId: string;
   }): Promise<void>;
 

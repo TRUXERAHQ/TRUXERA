@@ -25,7 +25,19 @@ import {
   registerProviderSyncInterval,
 } from "@/src/integrations/materialize/registry";
 import { mcleodOperationalMapper } from "@/src/integrations/materialize/mcleod";
+import {
+  samsaraFleetMapper,
+  motiveFleetMapper,
+} from "@/src/integrations/materialize/fleet";
 import { materializeExternalRecords } from "@/src/integrations/materialize/materializer";
+import {
+  isIntegrationDueForScheduledSync,
+  type ScheduleCandidate,
+} from "@/src/integrations/scheduler";
+import {
+  DEFAULT_SYNC_RETRY_POLICY,
+  type RetryPolicy,
+} from "@/src/integrations/retry";
 import {
   ingestConnectorSignals,
   ingestOperationalSignals,
@@ -62,6 +74,8 @@ import type { SyncTrigger } from "@/src/integrations/types";
 
 registerBuiltinConnectors();
 registerOperationalMapper("mcleod-track-and-trace", mcleodOperationalMapper);
+registerOperationalMapper(SAMSARA_PROVIDER_KEY, samsaraFleetMapper);
+registerOperationalMapper(MOTIVE_PROVIDER_KEY, motiveFleetMapper);
 registerProviderSyncInterval(
   SAMSARA_PROVIDER_KEY,
   SAMSARA_EXPECTED_SYNC_INTERVAL_MINUTES,
@@ -1349,6 +1363,40 @@ export async function runSyncForIntegration(
     return { ok: false, error: "Integration not found." };
   }
 
+  return runSyncForIntegrationInternal({
+    organizationId,
+    integrationId,
+    trigger,
+    initiatedByUserId: userId,
+  });
+}
+
+type SyncRunResult = {
+  runId: string;
+  status: string;
+  recordsSeen: number;
+  recordsCreated: number;
+  recordsUpdated: number;
+  recordsFailed: number;
+};
+
+/**
+ * Core sync pipeline shared by the user-initiated path and the scheduled
+ * dispatcher. Performs NO user authorization — callers must authorize
+ * (org admin for manual syncs) or be a trusted system entry point (cron).
+ * `initiatedByUserId` is null for scheduled runs; it is recorded on the
+ * sync run and integration event for observability.
+ */
+async function runSyncForIntegrationInternal(input: {
+  organizationId: string;
+  integrationId: string;
+  trigger: SyncTrigger;
+  initiatedByUserId?: string | null;
+  retry?: RetryPolicy;
+}): Promise<OperationResult<SyncRunResult>> {
+  const { organizationId, integrationId, trigger } = input;
+  const initiatedByUserId = input.initiatedByUserId ?? null;
+
   await connectDatabase();
   const integration = await db.orm.public.Integration.where({
     organizationId,
@@ -1441,7 +1489,8 @@ export async function runSyncForIntegration(
     credential,
     trigger,
     cursor: integration.syncCursor,
-    initiatedByUserId: userId,
+    initiatedByUserId,
+    retry: input.retry,
   });
 
   const materialization = await materializeChangedRecords({
@@ -1495,7 +1544,7 @@ export async function runSyncForIntegration(
   await recordIntegrationEvent(db, {
     organizationId,
     integrationId: integration.id,
-    actorUserId: userId,
+    actorUserId: initiatedByUserId,
     kind:
       outcome.status === "SUCCEEDED"
         ? "SYNC_COMPLETED"
@@ -1519,6 +1568,140 @@ export async function runSyncForIntegration(
   return { ok: true, value: outcome };
 }
 
+export type ScheduledSyncDispatchSummary = {
+  evaluated: number;
+  due: number;
+  dispatched: number;
+  succeeded: number;
+  failed: number;
+  skipped: { integrationId: string; reason: string }[];
+  results: {
+    integrationId: string;
+    organizationId: string;
+    status: string;
+    error?: string;
+  }[];
+};
+
+/**
+ * Provider-agnostic scheduled sync dispatcher. Finds integrations that
+ * are CONNECTED or DEGRADED, supported by a polling-capable connector,
+ * past their expected sync interval, and not already running — then runs
+ * each through the same sync pipeline as manual syncs with the SCHEDULED
+ * trigger and bounded retry. No user authorization: this is a trusted
+ * system entry point invoked only by the cron route after it has
+ * authenticated the request.
+ *
+ * Syncs are dispatched sequentially to bound provider load and avoid
+ * overlapping runs for the same integration within one invocation.
+ */
+export async function runDueScheduledIntegrationSyncs(options?: {
+  now?: Date;
+  limit?: number;
+  retry?: RetryPolicy;
+}): Promise<ScheduledSyncDispatchSummary> {
+  const now = options?.now ?? new Date();
+  const limit = Math.min(Math.max(options?.limit ?? 25, 1), 100);
+  const summary: ScheduledSyncDispatchSummary = {
+    evaluated: 0,
+    due: 0,
+    dispatched: 0,
+    succeeded: 0,
+    failed: 0,
+    skipped: [],
+    results: [],
+  };
+
+  await connectDatabase();
+  const [connected, degraded] = await Promise.all([
+    db.orm.public.Integration.where({ status: "CONNECTED" }).all(),
+    db.orm.public.Integration.where({ status: "DEGRADED" }).all(),
+  ]);
+  const candidates = [...connected, ...degraded];
+
+  for (const integration of candidates) {
+    if (summary.dispatched >= limit) break;
+    summary.evaluated += 1;
+
+    const connector = getConnector(integration.providerKey);
+    const intervalMinutes = getProviderSyncIntervalMinutes(
+      integration.providerKey,
+    );
+
+    // A RUNNING sync younger than the stale threshold blocks scheduling;
+    // an older one is treated as orphaned (e.g. the function was killed)
+    // so the integration cannot be locked out permanently.
+    const STALE_RUNNING_SYNC_MS = 30 * 60 * 1000;
+    const runningRun = await db.orm.public.IntegrationSyncRun.where({
+      organizationId: integration.organizationId,
+      integrationId: integration.id,
+      status: "RUNNING",
+    })
+      .orderBy((run) => run.startedAt.desc())
+      .first();
+    const hasActiveRun =
+      runningRun !== null &&
+      now.getTime() - runningRun.startedAt.getTime() <
+        STALE_RUNNING_SYNC_MS;
+
+    const candidate: ScheduleCandidate = {
+      integrationId: integration.id,
+      organizationId: integration.organizationId,
+      providerKey: integration.providerKey,
+      status: integration.status,
+      lastSyncAt: integration.lastSyncAt,
+      hasRunningSync: hasActiveRun,
+    };
+
+    const decision = isIntegrationDueForScheduledSync({
+      candidate,
+      connector,
+      intervalMinutes,
+      now,
+    });
+    if (!decision.due) {
+      summary.skipped.push({
+        integrationId: integration.id,
+        reason: decision.reason,
+      });
+      continue;
+    }
+
+    summary.due += 1;
+    summary.dispatched += 1;
+
+    const result = await runSyncForIntegrationInternal({
+      organizationId: integration.organizationId,
+      integrationId: integration.id,
+      trigger: "SCHEDULED",
+      initiatedByUserId: null,
+      retry: options?.retry ?? DEFAULT_SYNC_RETRY_POLICY,
+    });
+
+    if (!result.ok) {
+      summary.failed += 1;
+      summary.results.push({
+        integrationId: integration.id,
+        organizationId: integration.organizationId,
+        status: "ERROR",
+        error: result.error,
+      });
+      continue;
+    }
+
+    const succeeded = result.value.status === "SUCCEEDED";
+    if (succeeded) summary.succeeded += 1;
+    else summary.failed += 1;
+    summary.results.push({
+      integrationId: integration.id,
+      organizationId: integration.organizationId,
+      status: result.value.status,
+    });
+  }
+
+  return summary;
+}
+
 async function materializeChangedRecords(input: {
   organizationId: string;
   integrationId: string;
@@ -1537,12 +1720,15 @@ async function materializeChangedRecords(input: {
   const refs = input.changedRecords
     .filter(
       (ref) =>
-        (ref.entityKind === "LOAD" || ref.entityKind === "DELIVERY") &&
+        (ref.entityKind === "LOAD" ||
+          ref.entityKind === "DELIVERY" ||
+          ref.entityKind === "TRUCK" ||
+          ref.entityKind === "DRIVER") &&
         typeof ref.recordId === "string",
     )
     .map((ref) => ({
       providerKey: input.providerKey,
-      entityKind: ref.entityKind as "LOAD" | "DELIVERY",
+      entityKind: ref.entityKind as "LOAD" | "DELIVERY" | "TRUCK" | "DRIVER",
       externalId: ref.externalId,
       recordId: ref.recordId,
       previousPayload: ref.previousPayload,

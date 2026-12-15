@@ -4,8 +4,10 @@ import type {
   MaterializeRecordRef,
   MaterializeRepository,
   OperationalDeliveryFields,
+  OperationalDriverFields,
   OperationalEntityMapper,
   OperationalLoadFields,
+  OperationalTruckFields,
 } from "./types.ts";
 
 export type MaterializeOutcome = {
@@ -120,7 +122,12 @@ export async function materializeExternalRecords(input: {
   );
 
   for (const ref of sorted) {
-    if (ref.entityKind !== "LOAD" && ref.entityKind !== "DELIVERY") {
+    if (
+      ref.entityKind !== "LOAD" &&
+      ref.entityKind !== "DELIVERY" &&
+      ref.entityKind !== "TRUCK" &&
+      ref.entityKind !== "DRIVER"
+    ) {
       continue;
     }
     try {
@@ -133,7 +140,11 @@ export async function materializeExternalRecords(input: {
       const result = await runRecord((repo) =>
         ref.entityKind === "LOAD"
           ? materializeLoad(repo, mapper, input, ref)
-          : materializeDelivery(repo, mapper, input, ref),
+          : ref.entityKind === "DELIVERY"
+            ? materializeDelivery(repo, mapper, input, ref)
+            : ref.entityKind === "TRUCK"
+              ? materializeTruck(repo, mapper, input, ref)
+              : materializeDriver(repo, mapper, input, ref),
       );
       if (result === "mapped") outcome.mapped += 1;
       else if (result === "updated") outcome.updated += 1;
@@ -180,6 +191,9 @@ async function materializeLoad(
 
   const payload = parsePayload(record.payload);
   if (!payload) throw new Error("External record payload is missing or invalid.");
+  if (!mapper.mapLoad) {
+    throw new Error("Provider mapper does not support LOAD records.");
+  }
 
   const fields = mapper.mapLoad(payload);
   if (!fields) {
@@ -289,6 +303,419 @@ async function materializeLoad(
   return "mapped";
 }
 
+function truckComparable(
+  record: Record<string, unknown> | null,
+  field: keyof OperationalTruckFields,
+): string | null {
+  if (!record) return null;
+  return comparableValue(record[field] as string | null, false);
+}
+
+function driverComparable(
+  record: Record<string, unknown> | null,
+  field: keyof OperationalDriverFields,
+): string | null {
+  if (!record) return null;
+  return comparableValue(record[field] as string | null, false);
+}
+
+const TRUCK_SHARED_FIELDS = ["unitNumber", "vin"] as const;
+const DRIVER_SHARED_FIELDS = ["name", "phone", "licenseNumber"] as const;
+
+async function materializeTruck(
+  repository: MaterializeRepository,
+  mapper: OperationalEntityMapper,
+  ctx: {
+    organizationId: string;
+    integrationId: string;
+    providerKey: string;
+  },
+  ref: MaterializeRecordRef,
+): Promise<"mapped" | "updated" | "unchanged"> {
+  if (!mapper.mapTruck) {
+    throw new Error("Provider mapper does not support TRUCK records.");
+  }
+  const record = await repository.findExternalRecord({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    providerKey: ctx.providerKey,
+    entityKind: "TRUCK",
+    externalId: ref.externalId,
+  });
+  if (!record) throw new Error("External record not found.");
+
+  const payload = parsePayload(record.payload);
+  if (!payload) throw new Error("External record payload is missing or invalid.");
+
+  const fields = mapper.mapTruck(payload);
+  if (!fields) {
+    throw new Error("External truck is missing required operational fields.");
+  }
+
+  if (record.internalId) {
+    const existing = await repository.findTruckById({
+      organizationId: ctx.organizationId,
+      id: record.internalId,
+    });
+    if (!existing) {
+      throw new Error("Linked truck no longer exists.");
+    }
+
+    const previousPayload = parsePayload(ref.previousPayload);
+    const previousFields = previousPayload ? mapper.mapTruck(previousPayload) : null;
+
+    const updates: Partial<OperationalTruckFields> = {};
+    const conflicts: string[] = [];
+    for (const field of TRUCK_SHARED_FIELDS) {
+      const decision = resolveSharedField({
+        dbValue: truckComparable(existing, field),
+        previousExternalValue:
+          previousFields?.[field] != null
+            ? comparableValue(previousFields[field], false)
+            : null,
+        newExternalValue: comparableValue(fields[field], false),
+      });
+      if (decision.action === "write") {
+        (updates as Record<string, unknown>)[field] = decision.value;
+      } else if (decision.action === "keep-manual") {
+        conflicts.push(field);
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      if (conflicts.length > 0) {
+        await repository.recordEvent({
+          organizationId: ctx.organizationId,
+          integrationId: ctx.integrationId,
+          kind: "EXTERNAL_RECORD_MAPPED",
+          message: `External truck "${ref.externalId}" unchanged; ${conflicts.length} field(s) preserved as manual edits.`,
+          metadata: {
+            providerKey: ctx.providerKey,
+            entityKind: "TRUCK",
+            externalId: ref.externalId,
+            internalId: record.internalId,
+            preservedFields: conflicts,
+          },
+        });
+      }
+      return conflicts.length > 0 ? "updated" : "unchanged";
+    }
+
+    await repository.updateTruckFields({
+      organizationId: ctx.organizationId,
+      id: record.internalId,
+      fields: updates,
+    });
+    await repository.recordEvent({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      kind: "EXTERNAL_RECORD_MAPPED",
+      message: `External truck "${ref.externalId}" updated ${Object.keys(updates).length} field(s).`,
+      metadata: {
+        providerKey: ctx.providerKey,
+        entityKind: "TRUCK",
+        externalId: ref.externalId,
+        internalId: record.internalId,
+        updatedFields: Object.keys(updates),
+        preservedFields: conflicts,
+      },
+    });
+    return "updated";
+  }
+
+  // Identity resolution mirrors linkFleetEntities: unit number first,
+  // then VIN. A match links/updates instead of creating a duplicate.
+  const unitNumber = fields.unitNumber?.trim() || null;
+  const vin = fields.vin?.trim() || null;
+  const matched =
+    (unitNumber
+      ? await repository.findTruckByUnitNumber({
+          organizationId: ctx.organizationId,
+          unitNumber,
+        })
+      : null) ??
+    (vin
+      ? await repository.findTruckByVin({
+          organizationId: ctx.organizationId,
+          vin,
+        })
+      : null);
+
+  if (matched) {
+    const existing = await repository.findTruckById({
+      organizationId: ctx.organizationId,
+      id: matched.id,
+    });
+    const updates: Partial<OperationalTruckFields> = {};
+    if (existing) {
+      for (const field of TRUCK_SHARED_FIELDS) {
+        const next = comparableValue(fields[field], false);
+        const db = truckComparable(existing, field);
+        if (next !== null && db !== next) {
+          const decision = resolveSharedField({
+            dbValue: db,
+            previousExternalValue: null,
+            newExternalValue: next,
+          });
+          if (decision.action === "write") {
+            (updates as Record<string, unknown>)[field] = decision.value;
+          }
+        }
+      }
+    }
+    if (Object.keys(updates).length > 0) {
+      await repository.updateTruckFields({
+        organizationId: ctx.organizationId,
+        id: matched.id,
+        fields: updates,
+      });
+    }
+    await repository.linkExternalRecord({
+      organizationId: ctx.organizationId,
+      recordId: record.id,
+      internalKind: "Truck",
+      internalId: matched.id,
+    });
+    await repository.recordEvent({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      kind: "EXTERNAL_RECORD_MAPPED",
+      message: `External truck "${ref.externalId}" linked to existing truck ${matched.id}.`,
+      metadata: {
+        providerKey: ctx.providerKey,
+        entityKind: "TRUCK",
+        externalId: ref.externalId,
+        internalId: matched.id,
+      },
+    });
+    return Object.keys(updates).length > 0 ? "updated" : "unchanged";
+  }
+
+  if (!unitNumber) {
+    throw new Error(
+      "External truck has no unit number and cannot be created.",
+    );
+  }
+
+  const created = await repository.createTruck({
+    organizationId: ctx.organizationId,
+    fields,
+  });
+  await repository.linkExternalRecord({
+    organizationId: ctx.organizationId,
+    recordId: record.id,
+    internalKind: "Truck",
+    internalId: created.id,
+  });
+  await repository.recordEvent({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    kind: "EXTERNAL_RECORD_MAPPED",
+    message: `External truck "${ref.externalId}" materialized as truck ${unitNumber}.`,
+    metadata: {
+      providerKey: ctx.providerKey,
+      entityKind: "TRUCK",
+      externalId: ref.externalId,
+      internalId: created.id,
+    },
+  });
+  return "mapped";
+}
+
+async function materializeDriver(
+  repository: MaterializeRepository,
+  mapper: OperationalEntityMapper,
+  ctx: {
+    organizationId: string;
+    integrationId: string;
+    providerKey: string;
+  },
+  ref: MaterializeRecordRef,
+): Promise<"mapped" | "updated" | "unchanged"> {
+  if (!mapper.mapDriver) {
+    throw new Error("Provider mapper does not support DRIVER records.");
+  }
+  const record = await repository.findExternalRecord({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    providerKey: ctx.providerKey,
+    entityKind: "DRIVER",
+    externalId: ref.externalId,
+  });
+  if (!record) throw new Error("External record not found.");
+
+  const payload = parsePayload(record.payload);
+  if (!payload) throw new Error("External record payload is missing or invalid.");
+
+  const fields = mapper.mapDriver(payload);
+  if (!fields) {
+    throw new Error("External driver is missing required operational fields.");
+  }
+
+  if (record.internalId) {
+    const existing = await repository.findDriverById({
+      organizationId: ctx.organizationId,
+      id: record.internalId,
+    });
+    if (!existing) {
+      throw new Error("Linked driver no longer exists.");
+    }
+
+    const previousPayload = parsePayload(ref.previousPayload);
+    const previousFields = previousPayload ? mapper.mapDriver(previousPayload) : null;
+
+    const updates: Partial<OperationalDriverFields> = {};
+    const conflicts: string[] = [];
+    for (const field of DRIVER_SHARED_FIELDS) {
+      const decision = resolveSharedField({
+        dbValue: driverComparable(existing, field),
+        previousExternalValue:
+          previousFields?.[field] != null
+            ? comparableValue(previousFields[field], false)
+            : null,
+        newExternalValue: comparableValue(fields[field], false),
+      });
+      if (decision.action === "write") {
+        (updates as Record<string, unknown>)[field] = decision.value;
+      } else if (decision.action === "keep-manual") {
+        conflicts.push(field);
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      if (conflicts.length > 0) {
+        await repository.recordEvent({
+          organizationId: ctx.organizationId,
+          integrationId: ctx.integrationId,
+          kind: "EXTERNAL_RECORD_MAPPED",
+          message: `External driver "${ref.externalId}" unchanged; ${conflicts.length} field(s) preserved as manual edits.`,
+          metadata: {
+            providerKey: ctx.providerKey,
+            entityKind: "DRIVER",
+            externalId: ref.externalId,
+            internalId: record.internalId,
+            preservedFields: conflicts,
+          },
+        });
+      }
+      return conflicts.length > 0 ? "updated" : "unchanged";
+    }
+
+    await repository.updateDriverFields({
+      organizationId: ctx.organizationId,
+      id: record.internalId,
+      fields: updates,
+    });
+    await repository.recordEvent({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      kind: "EXTERNAL_RECORD_MAPPED",
+      message: `External driver "${ref.externalId}" updated ${Object.keys(updates).length} field(s).`,
+      metadata: {
+        providerKey: ctx.providerKey,
+        entityKind: "DRIVER",
+        externalId: ref.externalId,
+        internalId: record.internalId,
+        updatedFields: Object.keys(updates),
+        preservedFields: conflicts,
+      },
+    });
+    return "updated";
+  }
+
+  // Identity resolution mirrors linkFleetEntities: license number only.
+  // Drivers without a license number cannot be matched, but once created
+  // they are tracked through the ExternalRecord internal link, so repeat
+  // syncs remain idempotent.
+  const licenseNumber = fields.licenseNumber?.trim() || null;
+  const matched = licenseNumber
+    ? await repository.findDriverByLicenseNumber({
+        organizationId: ctx.organizationId,
+        licenseNumber,
+      })
+    : null;
+
+  if (matched) {
+    const existing = await repository.findDriverById({
+      organizationId: ctx.organizationId,
+      id: matched.id,
+    });
+    const updates: Partial<OperationalDriverFields> = {};
+    if (existing) {
+      for (const field of DRIVER_SHARED_FIELDS) {
+        const next = comparableValue(fields[field], false);
+        const db = driverComparable(existing, field);
+        if (next !== null && db !== next) {
+          const decision = resolveSharedField({
+            dbValue: db,
+            previousExternalValue: null,
+            newExternalValue: next,
+          });
+          if (decision.action === "write") {
+            (updates as Record<string, unknown>)[field] = decision.value;
+          }
+        }
+      }
+    }
+    if (Object.keys(updates).length > 0) {
+      await repository.updateDriverFields({
+        organizationId: ctx.organizationId,
+        id: matched.id,
+        fields: updates,
+      });
+    }
+    await repository.linkExternalRecord({
+      organizationId: ctx.organizationId,
+      recordId: record.id,
+      internalKind: "Driver",
+      internalId: matched.id,
+    });
+    await repository.recordEvent({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      kind: "EXTERNAL_RECORD_MAPPED",
+      message: `External driver "${ref.externalId}" linked to existing driver ${matched.id}.`,
+      metadata: {
+        providerKey: ctx.providerKey,
+        entityKind: "DRIVER",
+        externalId: ref.externalId,
+        internalId: matched.id,
+      },
+    });
+    return Object.keys(updates).length > 0 ? "updated" : "unchanged";
+  }
+
+  if (!fields.name?.trim()) {
+    throw new Error(
+      "External driver has no name and cannot be created.",
+    );
+  }
+
+  const created = await repository.createDriver({
+    organizationId: ctx.organizationId,
+    fields,
+  });
+  await repository.linkExternalRecord({
+    organizationId: ctx.organizationId,
+    recordId: record.id,
+    internalKind: "Driver",
+    internalId: created.id,
+  });
+  await repository.recordEvent({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    kind: "EXTERNAL_RECORD_MAPPED",
+    message: `External driver "${ref.externalId}" materialized as driver ${fields.name}.`,
+    metadata: {
+      providerKey: ctx.providerKey,
+      entityKind: "DRIVER",
+      externalId: ref.externalId,
+      internalId: created.id,
+    },
+  });
+  return "mapped";
+}
+
 async function materializeDelivery(
   repository: MaterializeRepository,
   mapper: OperationalEntityMapper,
@@ -310,6 +737,9 @@ async function materializeDelivery(
 
   const payload = parsePayload(record.payload);
   if (!payload) throw new Error("External record payload is missing or invalid.");
+  if (!mapper.mapDelivery) {
+    throw new Error("Provider mapper does not support DELIVERY records.");
+  }
 
   const fields = mapper.mapDelivery(payload);
   if (!fields) {
