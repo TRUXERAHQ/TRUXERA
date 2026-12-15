@@ -983,13 +983,15 @@ export default function SettingsSections({
                     connector.oauthAvailable &&
                     (!integration ||
                       integration.status === "DISCONNECTED" ||
-                      integration.status === "ERROR") && (
+                      integration.status === "ERROR" ||
+                      integration.status === "CONNECTING") && (
                       <div className="mt-3 border-t border-slate-100 pt-3">
                         <Link
                           href={`/api/integrations/oauth/${connector.key}/start?organizationId=${encodeURIComponent(organizationId)}`}
                           className={buttonSecondaryClass}
                         >
-                          {integration
+                          {integration &&
+                          integration.status !== "CONNECTING"
                             ? "Reconnect"
                             : `Connect with ${connector.displayName}`}
                         </Link>

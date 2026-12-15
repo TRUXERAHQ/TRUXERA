@@ -1131,6 +1131,23 @@ export async function completeIntegrationOAuth(input: {
     };
   }
 
+  // Persist callback failures so a stuck CONNECTING integration carries a
+  // diagnosable error instead of looking identical to an abandoned flow.
+  const failWith = async (error: string): Promise<CompleteOAuthResult> => {
+    await db.orm.public.Integration.where({
+      organizationId,
+      id: integrationId,
+    }).update({ lastSyncError: error });
+    await recordIntegrationEvent(db, {
+      organizationId,
+      integrationId,
+      kind: "CONFIG_UPDATED",
+      message: `OAuth completion failed: ${error}`,
+      metadata: { providerKey: input.providerKey, flow: "oauth-callback" },
+    });
+    return { ok: false, error, organizationId };
+  };
+
   const config = parseJsonColumn(integration.config);
   const pending = oauthPendingFromConfig(config);
   const stateHash = createHash("sha256").update(input.state).digest("hex");
@@ -1139,20 +1156,14 @@ export async function completeIntegrationOAuth(input: {
     pending.stateHash !== stateHash ||
     Date.parse(pending.expiresAt) <= Date.now()
   ) {
-    return {
-      ok: false,
-      error: "The OAuth state is invalid, expired, or already used.",
-      organizationId,
-    };
+    return failWith("The OAuth state is invalid, expired, or already used.");
   }
 
   const membership = await authorizeOrgAdmin(input.userId, organizationId);
   if (!membership) {
-    return {
-      ok: false,
-      error: "Only organization owners and admins can complete connections.",
-      organizationId,
-    };
+    return failWith(
+      "Only organization owners and admins can complete connections.",
+    );
   }
 
   const ctx = {
@@ -1171,11 +1182,7 @@ export async function completeIntegrationOAuth(input: {
     });
   } catch (error) {
     const safe = toSafeIntegrationError(error);
-    return {
-      ok: false,
-      error: `OAuth authorization failed: ${safe.message}`,
-      organizationId,
-    };
+    return failWith(`OAuth authorization failed: ${safe.message}`);
   }
 
   const credential: IntegrationCredentialPayload = {
@@ -1193,7 +1200,7 @@ export async function completeIntegrationOAuth(input: {
     });
   } catch (error) {
     const safe = toSafeIntegrationError(error);
-    return { ok: false, error: safe.message, organizationId };
+    return failWith(safe.message);
   }
 
   // Consume the pending state so it cannot be replayed.
