@@ -30,7 +30,16 @@ const DELIVERY_FIELDS = [
   "eta",
 ] as const;
 
-const TRUCK_FIELDS = ["unitNumber", "vin"] as const;
+const TRUCK_FIELDS = [
+  "unitNumber",
+  "vin",
+  "make",
+  "model",
+  "year",
+  "licensePlate",
+  "vehicleType",
+  "providerStatus",
+] as const;
 
 const DRIVER_FIELDS = ["name", "phone", "licenseNumber"] as const;
 
@@ -187,6 +196,12 @@ export function createConnectedDataRepository(
         organizationId,
         unitNumber: fields.unitNumber.trim(),
         vin: fields.vin?.trim() || null,
+        make: fields.make?.trim() || null,
+        model: fields.model?.trim() || null,
+        year: fields.year ?? null,
+        licensePlate: fields.licensePlate?.trim() || null,
+        vehicleType: (fields.vehicleType as never) ?? null,
+        providerStatus: fields.providerStatus?.trim() || null,
       });
       return { id: row.id };
     },
@@ -239,6 +254,61 @@ export function createConnectedDataRepository(
       }
       if (Object.keys(update).length === 0) return;
       await orm().public.Driver.where({ organizationId, id }).update(update as never);
+    },
+
+    async upsertProviderVehicleAssignment({
+      organizationId,
+      integrationId,
+      providerKey,
+      truckId,
+      driverId,
+      externalVehicleId,
+      externalDriverId,
+      observedAt,
+    }) {
+      await connectDatabase();
+      const observed = toDateOrNull(observedAt) ?? new Date();
+      const existing = await orm().public.ProviderVehicleAssignment.where({
+        organizationId,
+        integrationId,
+        truckId,
+      }).first();
+      if (existing) {
+        await orm().public.ProviderVehicleAssignment.where({
+          organizationId,
+          id: existing.id,
+        }).update({
+          providerKey,
+          driverId,
+          externalVehicleId,
+          externalDriverId,
+          observedAt: observed,
+        });
+        return;
+      }
+      await orm().public.ProviderVehicleAssignment.create({
+        organizationId,
+        integrationId,
+        providerKey,
+        truckId,
+        driverId,
+        externalVehicleId,
+        externalDriverId,
+        observedAt: observed,
+      });
+    },
+
+    async clearProviderVehicleAssignment({
+      organizationId,
+      integrationId,
+      truckId,
+    }) {
+      await connectDatabase();
+      await orm().public.ProviderVehicleAssignment.where({
+        organizationId,
+        integrationId,
+        truckId,
+      }).delete();
     },
 
     async linkExternalRecord({ organizationId, recordId, internalKind, internalId }) {

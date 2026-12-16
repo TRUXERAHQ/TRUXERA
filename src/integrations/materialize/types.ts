@@ -21,6 +21,12 @@ export type OperationalDeliveryFields = {
 export type OperationalTruckFields = {
   unitNumber: string | null;
   vin: string | null;
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  licensePlate?: string | null;
+  vehicleType?: string | null;
+  providerStatus?: string | null;
 };
 
 export type OperationalDriverFields = {
@@ -57,6 +63,7 @@ export type MaterializeRepository = {
     internalKind: string | null;
     internalId: string | null;
     payload: string | null;
+    lastSyncedAt?: Date | string | null;
   } | null>;
 
   findLoadById(input: {
@@ -130,6 +137,28 @@ export type MaterializeRepository = {
     organizationId: string;
     id: string;
     fields: Partial<OperationalDriverFields>;
+  }): Promise<void>;
+
+  /**
+   * Provider-reported driver↔vehicle pairing. `driverId` is the resolved
+   * internal Driver id; pass null driver fields are never accepted —
+   * callers clear via clearProviderVehicleAssignment instead.
+   */
+  upsertProviderVehicleAssignment(input: {
+    organizationId: string;
+    integrationId: string;
+    providerKey: string;
+    truckId: string;
+    driverId: string;
+    externalVehicleId: string;
+    externalDriverId: string;
+    observedAt: string;
+  }): Promise<void>;
+
+  clearProviderVehicleAssignment(input: {
+    organizationId: string;
+    integrationId: string;
+    truckId: string;
   }): Promise<void>;
 
   createDelivery(input: {

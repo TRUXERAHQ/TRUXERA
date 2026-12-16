@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTrucksForOrganization } from "@/src/prisma/truck-data";
+import { formatTruckVehicleType } from "@/src/trucks/truck-type";
 import { canManageFleet, getTruckPageContext, type TruckPageSearchParams } from "./truck-page-data";
 import TruckShell from "./truck-shell";
 import {
@@ -81,6 +82,18 @@ async function TrucksContent({ searchParams }: Props) {
     const assignments = assignmentsByTruckId.get(assignment.truckId) ?? [];
     assignments.push(assignment);
     assignmentsByTruckId.set(assignment.truckId, assignments);
+  }
+  const providerDriverByTruckId = new Map<
+    string,
+    { name: string; providerKey: string }[]
+  >();
+  for (const assignment of fleet.providerAssignments) {
+    const list = providerDriverByTruckId.get(assignment.truckId) ?? [];
+    list.push({
+      name: assignment.driver.name,
+      providerKey: assignment.providerKey,
+    });
+    providerDriverByTruckId.set(assignment.truckId, list);
   }
   const addTruckHref = `/dashboard/trucks/new?organizationId=${encodeURIComponent(context.organization.id)}`;
   const archiveHref = context.showArchived
@@ -175,6 +188,9 @@ async function TrucksContent({ searchParams }: Props) {
                     </div>
                     <p className="mt-1 break-words text-sm text-slate-500">
                       {truck.vin ? `VIN ${truck.vin}` : "VIN not recorded"}
+                      {truck.vehicleType
+                        ? ` · ${formatTruckVehicleType(truck.vehicleType)}`
+                        : ""}
                     </p>
                   </div>
                   <Link
@@ -204,6 +220,14 @@ async function TrucksContent({ searchParams }: Props) {
                       {assignments.length
                         ? assignments.map(({ driver }) => driver.name).join(", ")
                         : "No active driver"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className={labelClass}>Provider driver</dt>
+                    <dd className="mt-1 break-words text-sm font-medium">
+                      {(providerDriverByTruckId.get(truck.id) ?? [])
+                        .map(({ name, providerKey }) => `${name} (${providerKey})`)
+                        .join(", ") || "None reported"}
                     </dd>
                   </div>
                   <div>

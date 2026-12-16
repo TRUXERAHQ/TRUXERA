@@ -87,6 +87,25 @@ export default function LoadForm({ organizationId }: Props) {
                 <label htmlFor={`stop-${index}-eta`} className={labelClass}>ETA</label>
                 <input id={`stop-${index}-eta`} name="stopEta" type="datetime-local" className={inputClass} />
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor={`stop-${index}-drive-minutes`} className={labelClass}>Required driving time (minutes)</label>
+                <input
+                  id={`stop-${index}-drive-minutes`}
+                  name="stopRequiredDriveMinutes"
+                  type="number"
+                  min="0"
+                  max="10080"
+                  step="1"
+                  inputMode="numeric"
+                  className={inputClass}
+                />
+                <p className="mt-1 text-xs text-slate-500">
+                  Expected driving time from the current/dispatch position to
+                  this stop. Optional — TRUXERA does not calculate this; the
+                  dispatcher provides the estimate. Used only for HOS
+                  availability checks, not for ETA.
+                </p>
+              </div>
             </fieldset>
           ))}
         </div>

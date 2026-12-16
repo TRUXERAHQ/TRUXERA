@@ -69,6 +69,7 @@ import {
   toSafeIntegrationError,
 } from "@/src/integrations/errors";
 import { pickSafeIntegrationConfig } from "@/src/integrations/staff-view";
+import { isTruxeraStaffUserId } from "@/src/auth/truxera-staff";
 import type { ConnectorDescriptor } from "@/src/integrations/connector";
 import type { SyncTrigger } from "@/src/integrations/types";
 
@@ -284,6 +285,19 @@ async function authorizeOrgAdmin(userId: string, organizationId: string) {
   return membership;
 }
 
+/**
+ * TRUXERA staff may exceed the plan's active-integration count for staging
+ * and provider testing. Resolved server-side from the staff email allowlist
+ * and bound to the acting user id; applies ONLY to the integration-count
+ * entitlement — org-admin membership, credential validation, and webhook
+ * security are unaffected. Fails closed when no staff session exists.
+ */
+async function staffBypassesIntegrationLimit(
+  userId: string,
+): Promise<boolean> {
+  return isTruxeraStaffUserId(userId);
+}
+
 export async function listIntegrationsForOrganization(
   userId: string,
   organizationId: string,
@@ -375,6 +389,8 @@ export async function createIntegrationConnection(
 
   await connectDatabase();
 
+  const staffBypass = await staffBypassesIntegrationLimit(userId);
+
   const created = await db.transaction(async (tx) => {
     const organization = await tx.orm.public.Organization.where({
       id: organizationId,
@@ -388,6 +404,7 @@ export async function createIntegrationConnection(
     const integrationGate = await assertIntegrationSlotAvailable(
       tx,
       organizationId,
+      { bypassPlanLimit: staffBypass },
     );
     if (!integrationGate.ok) {
       return { ok: false as const, error: integrationGate.error };
@@ -985,6 +1002,7 @@ export async function startIntegrationOAuth(
     integrationId = existing.id;
     baseConfig = parseJsonColumn(existing.config);
   } else {
+    const staffBypass = await staffBypassesIntegrationLimit(userId);
     const created = await db.transaction(async (tx) => {
       const organization = await tx.orm.public.Organization.where({
         id: organizationId,
@@ -1000,6 +1018,7 @@ export async function startIntegrationOAuth(
       const integrationGate = await assertIntegrationSlotAvailable(
         tx,
         organizationId,
+        { bypassPlanLimit: staffBypass },
       );
       if (!integrationGate.ok) {
         return { ok: false as const, error: integrationGate.error };

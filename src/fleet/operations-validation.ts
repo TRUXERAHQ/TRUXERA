@@ -22,6 +22,7 @@ export type DeliveryStopInput = {
   deliveryWindowStart: Date | null;
   deliveryWindowEnd: Date | null;
   eta: Date | null;
+  requiredDriveMinutes: number | null;
 };
 
 export type LoadInput = {
@@ -144,6 +145,67 @@ function repeatedText(
   }
 
   return { input: result };
+}
+
+// Dispatcher-entered required driving time, in minutes. Generous upper
+// bound covering multi-day OTR lanes; zero is allowed (driver already at
+// the stop). Providers never populate this field.
+export const MAX_REQUIRED_DRIVE_MINUTES = 10_080;
+
+function parseRequiredDriveMinutes(
+  value: string,
+): InputResult<number | null> {
+  const trimmed = value.trim();
+  if (!trimmed) return { input: null };
+  if (!/^\d{1,5}$/.test(trimmed)) {
+    return { error: "Enter required driving time as a whole number of minutes." };
+  }
+  const minutes = Number.parseInt(trimmed, 10);
+  if (minutes > MAX_REQUIRED_DRIVE_MINUTES) {
+    return {
+      error: `Required driving time must be ${MAX_REQUIRED_DRIVE_MINUTES} minutes or fewer.`,
+    };
+  }
+  return { input: minutes };
+}
+
+function repeatedOptionalInt(
+  formData: FormData,
+  name: string,
+  count: number,
+  label: string,
+  parseValue: (value: string) => InputResult<number | null>,
+): InputResult<Array<number | null>> {
+  const values = formData.getAll(name);
+  if (values.length === 0) {
+    return { input: Array.from({ length: count }, () => null) };
+  }
+  if (values.length !== count) {
+    return { error: `Enter a valid ${label} for each delivery stop.` };
+  }
+
+  const result: Array<number | null> = [];
+  for (const value of values) {
+    if (typeof value !== "string") {
+      return { error: `Enter a valid ${label} for each delivery stop.` };
+    }
+    const parsed = parseValue(value);
+    if ("error" in parsed) return parsed;
+    result.push(parsed.input);
+  }
+
+  return { input: result };
+}
+
+export function parseDeliveryDriveTimeInput(
+  formData: FormData,
+): InputResult<number | null> {
+  const value = formData.get("requiredDriveMinutes");
+  if (value === null) return { input: null };
+  if (typeof value !== "string") {
+    return { error: "Enter required driving time as a whole number of minutes." };
+  }
+  return parseRequiredDriveMinutes(value);
 }
 
 function repeatedOptionalDateTime(
@@ -275,6 +337,17 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
   );
   if ("error" in etas) return { error: etas.error };
 
+  const requiredDriveMinutes = repeatedOptionalInt(
+    formData,
+    "stopRequiredDriveMinutes",
+    destinations.length,
+    "required driving time",
+    parseRequiredDriveMinutes,
+  );
+  if ("error" in requiredDriveMinutes) {
+    return { error: requiredDriveMinutes.error };
+  }
+
   const deliveries: DeliveryStopInput[] = [];
   for (let index = 0; index < destinations.length; index += 1) {
     const destination = destinations[index];
@@ -300,6 +373,7 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
       deliveryWindowStart: windowStart,
       deliveryWindowEnd: windowEnd,
       eta: etas.input[index],
+      requiredDriveMinutes: requiredDriveMinutes.input[index],
     });
   }
 

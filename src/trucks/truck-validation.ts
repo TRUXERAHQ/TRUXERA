@@ -1,3 +1,8 @@
+import {
+  truckVehicleTypes,
+  type TruckVehicleType,
+} from "./truck-type.ts";
+
 export const truckStatuses = [
   "AVAILABLE",
   "ON_ROUTE",
@@ -13,6 +18,11 @@ export type TruckInput = {
   capacityKg: string | null;
   status: TruckStatus;
   currentLocation: string | null;
+  vehicleType: TruckVehicleType | null;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  licensePlate: string | null;
 };
 
 export type TruckInputResult =
@@ -79,6 +89,53 @@ export function parseTruckInput(formData: FormData): TruckInputResult {
     return { error: "Current location must be 200 characters or fewer." };
   }
 
+  const vehicleTypeValue = formData.get("vehicleType");
+  if (vehicleTypeValue !== null && typeof vehicleTypeValue !== "string") {
+    return { error: "Select a valid vehicle type." };
+  }
+  const vehicleTypeText = vehicleTypeValue?.trim() ?? "";
+  if (
+    vehicleTypeText &&
+    !truckVehicleTypes.some((type) => type === vehicleTypeText)
+  ) {
+    return { error: "Select a valid vehicle type." };
+  }
+
+  const textField = (
+    name: string,
+    max: number,
+    label: string,
+  ): { text: string; error?: never } | { text?: never; error: string } => {
+    const value = formData.get(name);
+    if (value !== null && typeof value !== "string") {
+      return { error: `Enter a valid ${label}.` };
+    }
+    const text = value?.trim() ?? "";
+    if (text.length > max) {
+      return { error: `${label} must be ${max} characters or fewer.` };
+    }
+    return { text };
+  };
+  const make = textField("make", 80, "make");
+  if (make.error) return { error: make.error };
+  const model = textField("model", 80, "model");
+  if (model.error) return { error: model.error };
+  const licensePlate = textField("licensePlate", 20, "license plate");
+  if (licensePlate.error) return { error: licensePlate.error };
+
+  const yearValue = formData.get("year");
+  if (yearValue !== null && typeof yearValue !== "string") {
+    return { error: "Enter a valid model year." };
+  }
+  const yearText = yearValue?.trim() ?? "";
+  let year: number | null = null;
+  if (yearText) {
+    if (!/^\d{4}$/.test(yearText)) {
+      return { error: "Enter a four-digit model year, or leave it blank." };
+    }
+    year = Number.parseInt(yearText, 10);
+  }
+
   return {
     input: {
       unitNumber,
@@ -86,6 +143,11 @@ export function parseTruckInput(formData: FormData): TruckInputResult {
       capacityKg: capacityText || null,
       status: statusValue,
       currentLocation: location || null,
+      vehicleType: (vehicleTypeText || null) as TruckVehicleType | null,
+      make: make.text || null,
+      model: model.text || null,
+      year,
+      licensePlate: (licensePlate.text ?? "").toUpperCase() || null,
     },
   };
 }

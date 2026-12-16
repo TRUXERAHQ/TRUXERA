@@ -80,6 +80,10 @@
       "model": "Organization",
       "namespace": "public"
     },
+    "ProviderVehicleAssignment": {
+      "model": "ProviderVehicleAssignment",
+      "namespace": "public"
+    },
     "SupportMessage": {
       "model": "SupportMessage",
       "namespace": "public"
@@ -714,6 +718,39 @@
               }
             ]
           },
+          "TruckVehicleType": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "TRACTOR",
+                "value": "TRACTOR"
+              },
+              {
+                "name": "BOX_TRUCK",
+                "value": "BOX_TRUCK"
+              },
+              {
+                "name": "STRAIGHT_TRUCK",
+                "value": "STRAIGHT_TRUCK"
+              },
+              {
+                "name": "VAN",
+                "value": "VAN"
+              },
+              {
+                "name": "PICKUP",
+                "value": "PICKUP"
+              },
+              {
+                "name": "OTHER",
+                "value": "OTHER"
+              },
+              {
+                "name": "UNKNOWN",
+                "value": "UNKNOWN"
+              }
+            ]
+          },
           "UserStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -1257,6 +1294,13 @@
                   "kind": "scalar"
                 }
               },
+              "requiredDriveMinutes": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "riskLevel": {
                 "nullable": false,
                 "type": {
@@ -1371,6 +1415,9 @@
                 },
                 "reference": {
                   "column": "reference"
+                },
+                "requiredDriveMinutes": {
+                  "column": "requiredDriveMinutes"
                 },
                 "riskLevel": {
                   "column": "riskLevel"
@@ -4117,6 +4164,207 @@
               "table": "Organization"
             }
           },
+          "ProviderVehicleAssignment": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "driverId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "externalDriverId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "externalVehicleId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "integrationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "observedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "organizationId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerKey": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "truckId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "driver": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "driverId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Driver",
+                  "namespace": "public"
+                }
+              },
+              "integration": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "integrationId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Integration",
+                  "namespace": "public"
+                }
+              },
+              "organization": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "organizationId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Organization",
+                  "namespace": "public"
+                }
+              },
+              "truck": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "organizationId",
+                    "truckId"
+                  ],
+                  "targetFields": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Truck",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "driverId": {
+                  "column": "driverId"
+                },
+                "externalDriverId": {
+                  "column": "externalDriverId"
+                },
+                "externalVehicleId": {
+                  "column": "externalVehicleId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "integrationId": {
+                  "column": "integrationId"
+                },
+                "observedAt": {
+                  "column": "observedAt"
+                },
+                "organizationId": {
+                  "column": "organizationId"
+                },
+                "providerKey": {
+                  "column": "providerKey"
+                },
+                "truckId": {
+                  "column": "truckId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "ProviderVehicleAssignment"
+            }
+          },
           "SupportMessage": {
             "fields": {
               "authorKind": {
@@ -4616,6 +4864,13 @@
                   "kind": "scalar"
                 }
               },
+              "licensePlate": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "locationUpdatedAt": {
                 "nullable": true,
                 "type": {
@@ -4626,10 +4881,31 @@
                   }
                 }
               },
+              "make": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "model": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "organizationId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "providerStatus": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -4663,10 +4939,30 @@
                   }
                 }
               },
+              "vehicleType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TruckVehicleType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "vin": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "year": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
                   "kind": "scalar"
                 }
               }
@@ -4706,11 +5002,23 @@
                 "id": {
                   "column": "id"
                 },
+                "licensePlate": {
+                  "column": "licensePlate"
+                },
                 "locationUpdatedAt": {
                   "column": "locationUpdatedAt"
                 },
+                "make": {
+                  "column": "make"
+                },
+                "model": {
+                  "column": "model"
+                },
                 "organizationId": {
                   "column": "organizationId"
+                },
+                "providerStatus": {
+                  "column": "providerStatus"
                 },
                 "status": {
                   "column": "status"
@@ -4721,8 +5029,14 @@
                 "updatedAt": {
                   "column": "updatedAt"
                 },
+                "vehicleType": {
+                  "column": "vehicleType"
+                },
                 "vin": {
                   "column": "vin"
+                },
+                "year": {
+                  "column": "year"
                 }
               },
               "namespaceId": "public",
@@ -5349,6 +5663,11 @@
                 "reference": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": true
+                },
+                "requiredDriveMinutes": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "nullable": true
                 },
                 "riskLevel": {
@@ -8147,6 +8466,223 @@
                 }
               ]
             },
+            "ProviderVehicleAssignment": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "driverId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "externalDriverId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "externalVehicleId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "integrationId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "observedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "organizationId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "providerKey": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "truckId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "driverId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProviderVehicleAssignment"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Driver"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ProviderVehicleAssignment_organizationId_idx_2e17ef41"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "organizationId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProviderVehicleAssignment"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Organization"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ProviderVehicleAssignment_organizationId_integrationId_9775827b"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "integrationId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProviderVehicleAssignment"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Integration"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a"
+                  },
+                  "onDelete": "restrict",
+                  "onUpdate": "cascade",
+                  "source": {
+                    "columns": [
+                      "organizationId",
+                      "truckId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProviderVehicleAssignment"
+                  },
+                  "target": {
+                    "columns": [
+                      "organizationId",
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Truck"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "driverId"
+                  ],
+                  "name": "ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f",
+                  "prefix": "ProviderVehicleAssignment_organizationId_driverId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId"
+                  ],
+                  "name": "ProviderVehicleAssignment_organizationId_idx_2e17ef41",
+                  "prefix": "ProviderVehicleAssignment_organizationId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "integrationId"
+                  ],
+                  "name": "ProviderVehicleAssignment_organizationId_integrationId_9775827b",
+                  "prefix": "ProviderVehicleAssignment_organizationId_integrationId",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "truckId"
+                  ],
+                  "name": "ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a",
+                  "prefix": "ProviderVehicleAssignment_organizationId_truckId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "organizationId",
+                    "id"
+                  ]
+                },
+                {
+                  "columns": [
+                    "organizationId",
+                    "integrationId",
+                    "truckId"
+                  ]
+                }
+              ]
+            },
             "SupportMessage": {
               "checks": [
                 {
@@ -8586,6 +9122,11 @@
                   "expression": "\"status\" IN ('AVAILABLE', 'ON_ROUTE', 'MAINTENANCE', 'OUT_OF_SERVICE')",
                   "name": "Truck_status_check_3bb93199",
                   "prefix": "Truck_status_check"
+                },
+                {
+                  "expression": "\"vehicleType\" IN ('TRACTOR', 'BOX_TRUCK', 'STRAIGHT_TRUCK', 'VAN', 'PICKUP', 'OTHER', 'UNKNOWN')",
+                  "name": "Truck_vehicleType_check_5ce92367",
+                  "prefix": "Truck_vehicleType_check"
                 }
               ],
               "columns": {
@@ -8620,6 +9161,11 @@
                   "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "licensePlate": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "locationUpdatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -8628,10 +9174,25 @@
                     "precision": 3
                   }
                 },
+                "make": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "model": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "organizationId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "providerStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "status": {
                   "codecId": "pg/text@1",
@@ -8661,9 +9222,25 @@
                     "precision": 3
                   }
                 },
+                "vehicleType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TruckVehicleType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "vin": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
+                  "nullable": true
+                },
+                "year": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
                   "nullable": true
                 }
               },
@@ -9133,6 +9710,18 @@
                 "OUT_OF_SERVICE"
               ]
             },
+            "TruckVehicleType": {
+              "kind": "valueSet",
+              "values": [
+                "TRACTOR",
+                "BOX_TRUCK",
+                "STRAIGHT_TRUCK",
+                "VAN",
+                "PICKUP",
+                "OTHER",
+                "UNKNOWN"
+              ]
+            },
             "UserStatus": {
               "kind": "valueSet",
               "values": [
@@ -9148,10 +9737,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c4ff500c4caad126fcd90580edbbaf4d6660eeecf63a0431166f88066629e91d"
+    "storageHash": "8fadfe785867b2ac62a64226d2e0921397b2fe36f57ec423ab8a1f5bf51adc90"
   },
   "execution": {
-    "executionHash": "d09f6b12325cae20bb1ad095815a6aeeba765b8758354f1c4f0bdbb69384b871",
+    "executionHash": "88e9ba4568130dcc0065c0410e0c0aabf45f8e847035acf8950b0a27e4e0aba2",
     "mutations": {
       "defaults": [
         {
@@ -9912,6 +10501,52 @@
           },
           "ref": {
             "entry": "Organization",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ProviderVehicleAssignment",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "ProviderVehicleAssignment",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "ProviderVehicleAssignment",
             "field": "updatedAt",
             "namespace": "public"
           }

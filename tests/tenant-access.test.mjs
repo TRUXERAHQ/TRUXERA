@@ -1669,6 +1669,11 @@ test("truck input is normalized and invalid VINs, capacities, and statuses are r
       capacityKg: "12500.5",
       status: "AVAILABLE",
       currentLocation: "Hamburg",
+      vehicleType: null,
+      make: null,
+      model: null,
+      year: null,
+      licensePlate: null,
     },
   });
 

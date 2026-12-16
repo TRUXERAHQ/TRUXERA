@@ -167,7 +167,136 @@ export async function materializeExternalRecords(input: {
     }
   }
 
+  // Provider driver↔vehicle assignments run as a post-pass: driver
+  // external records are only linked to internal Drivers during this
+  // same materialization run, so resolving them earlier would miss
+  // first-sync links. TRUCK payloads carry an explicit `currentDriverId`
+  // key (string = assigned, null = provider reports unassigned, absent =
+  // provider does not report assignments and nothing changes).
+  for (const ref of sorted) {
+    if (ref.entityKind !== "TRUCK") continue;
+    try {
+      const runRecord = <T>(
+        fn: (repo: MaterializeRepository) => Promise<T>,
+      ): Promise<T> =>
+        repository.transaction
+          ? repository.transaction(fn)
+          : fn(repository);
+      await runRecord((repo) =>
+        syncProviderVehicleAssignment(repo, input, ref),
+      );
+    } catch (error) {
+      outcome.failed += 1;
+      await repository.recordEvent({
+        organizationId: input.organizationId,
+        integrationId: input.integrationId,
+        kind: "EXTERNAL_RECORD_MAPPING_FAILED",
+        message: `Failed to sync provider vehicle assignment for truck "${ref.externalId}": ${
+          error instanceof Error ? error.message.slice(0, 200) : "unknown error"
+        }`,
+        metadata: {
+          providerKey: input.providerKey,
+          entityKind: "TRUCK",
+          externalId: ref.externalId,
+        },
+      });
+    }
+  }
+
   return outcome;
+}
+
+async function syncProviderVehicleAssignment(
+  repository: MaterializeRepository,
+  ctx: {
+    organizationId: string;
+    integrationId: string;
+    providerKey: string;
+  },
+  ref: MaterializeRecordRef,
+): Promise<void> {
+  const record = await repository.findExternalRecord({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    providerKey: ctx.providerKey,
+    entityKind: "TRUCK",
+    externalId: ref.externalId,
+  });
+  const truckId = record?.internalId ?? null;
+  if (!record || !truckId) return;
+
+  const payload = parsePayload(record.payload);
+  if (!payload || !("currentDriverId" in payload)) return;
+
+  const currentDriverId = payload["currentDriverId"];
+  if (currentDriverId === null) {
+    await repository.clearProviderVehicleAssignment({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      truckId,
+    });
+    await repository.recordEvent({
+      organizationId: ctx.organizationId,
+      integrationId: ctx.integrationId,
+      kind: "EXTERNAL_RECORD_MAPPED",
+      message: `External truck "${ref.externalId}" reports no assigned driver; provider vehicle assignment cleared.`,
+      metadata: {
+        providerKey: ctx.providerKey,
+        entityKind: "TRUCK",
+        externalId: ref.externalId,
+        internalId: truckId,
+      },
+    });
+    return;
+  }
+  if (typeof currentDriverId !== "string" || !currentDriverId) return;
+
+  const driverRecord = await repository.findExternalRecord({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    providerKey: ctx.providerKey,
+    entityKind: "DRIVER",
+    externalId: currentDriverId,
+  });
+  const driverId = driverRecord?.internalId ?? null;
+  if (!driverId) {
+    // The provider driver is not linked to an internal Driver yet (e.g.
+    // first sync ordering). The assignment resolves on a later sync —
+    // nothing is fabricated.
+    return;
+  }
+
+  const syncedAt = record.lastSyncedAt;
+  const observedAt =
+    syncedAt instanceof Date
+      ? syncedAt.toISOString()
+      : typeof syncedAt === "string" && !Number.isNaN(Date.parse(syncedAt))
+        ? new Date(syncedAt).toISOString()
+        : new Date().toISOString();
+  await repository.upsertProviderVehicleAssignment({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    providerKey: ctx.providerKey,
+    truckId,
+    driverId,
+    externalVehicleId: ref.externalId,
+    externalDriverId: currentDriverId,
+    observedAt,
+  });
+  await repository.recordEvent({
+    organizationId: ctx.organizationId,
+    integrationId: ctx.integrationId,
+    kind: "EXTERNAL_RECORD_MAPPED",
+    message: `External truck "${ref.externalId}" provider assignment synced to driver "${currentDriverId}".`,
+    metadata: {
+      providerKey: ctx.providerKey,
+      entityKind: "TRUCK",
+      externalId: ref.externalId,
+      internalId: truckId,
+      driverInternalId: driverId,
+      externalDriverId: currentDriverId,
+    },
+  });
 }
 
 async function materializeLoad(
@@ -319,7 +448,16 @@ function driverComparable(
   return comparableValue(record[field] as string | null, false);
 }
 
-const TRUCK_SHARED_FIELDS = ["unitNumber", "vin"] as const;
+const TRUCK_SHARED_FIELDS = [
+  "unitNumber",
+  "vin",
+  "make",
+  "model",
+  "year",
+  "licensePlate",
+  "vehicleType",
+  "providerStatus",
+] as const;
 const DRIVER_SHARED_FIELDS = ["name", "phone", "licenseNumber"] as const;
 
 async function materializeTruck(

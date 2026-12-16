@@ -67,7 +67,15 @@ export function unwrapMotiveEntry(
   return wrapper ? asRecord(wrapper[key]) : null;
 }
 
-/** Vehicle entry → TRUCK external record. Only present fields are kept. */
+/**
+ * Vehicle entry → TRUCK external record. Only present fields are kept.
+ *
+ * `current_driver` / `permanent_driver` are Motive's provider-reported
+ * driver pairing. `currentDriverId` is emitted whenever the key exists in
+ * the payload — including an explicit null, which means "provider reports
+ * this vehicle unassigned" and must clear any stored pairing downstream.
+ * An absent key means the field was not returned and changes nothing.
+ */
 export function mapMotiveVehicle(raw: unknown): NormalizedEntity {
   const vehicle = unwrapMotiveEntry(raw, "vehicle");
   const id = vehicle ? idString(vehicle["id"]) : null;
@@ -77,24 +85,38 @@ export function mapMotiveVehicle(raw: unknown): NormalizedEntity {
       "Motive vehicle is missing a stable id.",
     );
   }
+  const data = pickPresent(vehicle, {
+    number: str,
+    vin: str,
+    make: str,
+    model: str,
+    year: (v) => str(v) ?? num(v),
+    status: str,
+    ifta: bool,
+    licensePlate: (v) =>
+      str(vehicle["license_plate_number"]) ??
+      str(vehicle["licensePlateNumber"]) ??
+      str(v),
+    licensePlateState: (v) =>
+      str(vehicle["license_plate_state"]) ?? str(v),
+    vehicleType: (v) =>
+      str(vehicle["vehicle_type"]) ??
+      str(vehicle["vehicleType"]) ??
+      str(vehicle["body_type"]) ??
+      str(v),
+  });
+  if ("current_driver" in vehicle) {
+    const current = asRecord(vehicle["current_driver"]);
+    data["currentDriverId"] = current ? idString(current["id"]) : null;
+  }
+  if ("permanent_driver" in vehicle) {
+    const permanent = asRecord(vehicle["permanent_driver"]);
+    data["permanentDriverId"] = permanent ? idString(permanent["id"]) : null;
+  }
   return {
     kind: "TRUCK",
     externalId: id,
-    data: pickPresent(vehicle, {
-      number: str,
-      vin: str,
-      make: str,
-      model: str,
-      year: (v) => str(v) ?? num(v),
-      status: str,
-      ifta: bool,
-      licensePlate: (v) =>
-        str(vehicle["license_plate_number"]) ??
-        str(vehicle["licensePlateNumber"]) ??
-        str(v),
-      licensePlateState: (v) =>
-        str(vehicle["license_plate_state"]) ?? str(v),
-    }),
+    data,
   };
 }
 

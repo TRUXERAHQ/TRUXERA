@@ -25,6 +25,7 @@ import type {
   LoadInput,
   LoadUpdateInput,
 } from "@/src/fleet/operations-validation";
+import { MAX_REQUIRED_DRIVE_MINUTES } from "@/src/fleet/operations-validation";
 import {
   authorizeFleetAccess,
   isUuid,
@@ -155,7 +156,29 @@ export async function getDriverDetailsForOrganization(
     .orderBy((assignment) => assignment.assignedAt.desc())
     .all();
 
-  return { driver, assignments: assignments.filter(hasDelivery) };
+  const providerAssignments = await db.orm.public.ProviderVehicleAssignment.where(
+    { organizationId, driverId },
+  )
+    .include("truck")
+    .orderBy((assignment) => assignment.observedAt.desc())
+    .all();
+
+  const linkedProviders = await db.orm.public.ExternalRecord.where({
+    organizationId,
+    internalKind: "Driver",
+    internalId: driverId,
+  })
+    .select("providerKey")
+    .all();
+
+  return {
+    driver,
+    assignments: assignments.filter(hasDelivery),
+    providerAssignments,
+    driverProviderKeys: [
+      ...new Set(linkedProviders.map((record) => record.providerKey)),
+    ],
+  };
 }
 
 export async function saveDriverForUser(
@@ -496,6 +519,45 @@ export async function updateDeliveryStatusForUser(
       note,
       repository,
     );
+  });
+}
+
+export async function updateDeliveryDriveTimeForUser(
+  userId: string,
+  organizationId: string,
+  deliveryId: string,
+  requiredDriveMinutes: number | null,
+): Promise<OperationResult<{ id: string; loadId: string }>> {
+  if (
+    !isUuid(organizationId) ||
+    !isUuid(deliveryId) ||
+    (requiredDriveMinutes !== null &&
+      (!Number.isInteger(requiredDriveMinutes) ||
+        requiredDriveMinutes < 0 ||
+        requiredDriveMinutes > MAX_REQUIRED_DRIVE_MINUTES))
+  ) {
+    return { ok: false, error: "Enter a valid required driving time." };
+  }
+  await connectDatabase();
+
+  return db.transaction(async (tx) => {
+    const denied = await authorizeWrite(tx, userId, organizationId);
+    if (denied) return denied;
+
+    const delivery = await tx.orm.public.Delivery.where({
+      id: deliveryId,
+      organizationId,
+    })
+      .forNoKeyUpdate()
+      .select("id", "loadId")
+      .first();
+    if (!delivery) {
+      return { ok: false, error: "This delivery could not be found." };
+    }
+
+    await tx.orm.public.Delivery.where({ id: deliveryId, organizationId })
+      .update({ requiredDriveMinutes });
+    return { ok: true, value: { id: delivery.id, loadId: delivery.loadId } };
   });
 }
 

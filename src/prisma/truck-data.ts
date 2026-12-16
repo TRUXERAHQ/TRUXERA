@@ -88,11 +88,18 @@ export async function getTrucksForOrganization(
     .orderBy((assignment) => assignment.assignedAt.desc())
     .all();
 
+  const providerAssignments = await db.orm.public.ProviderVehicleAssignment.where(
+    { organizationId },
+  )
+    .include("driver")
+    .all();
+
   return {
     trucks,
     assignments: assignments
       .filter(hasDelivery)
       .filter((assignment) => assignment.truck.deactivatedAt === null),
+    providerAssignments,
   };
 }
 
@@ -119,9 +126,17 @@ export async function getTruckDetailsForOrganization(
     .orderBy((assignment) => assignment.assignedAt.desc())
     .all();
 
+  const providerAssignments = await db.orm.public.ProviderVehicleAssignment.where(
+    { organizationId, truckId },
+  )
+    .include("driver")
+    .orderBy((assignment) => assignment.observedAt.desc())
+    .all();
+
   return {
     truck,
     assignments: assignments.filter(hasDelivery),
+    providerAssignments,
   };
 }
 

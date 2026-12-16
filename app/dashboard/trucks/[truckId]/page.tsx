@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTruckDetailsForOrganization } from "@/src/prisma/truck-data";
 import { isUuid } from "@/src/trucks/truck-policy";
+import { formatTruckVehicleType } from "@/src/trucks/truck-type";
+import { formatHosFreshness } from "@/src/integrations/hos";
 import TruckDeactivationForm from "../truck-deactivation-form";
 import { canManageFleet, getTruckPageContext, type TruckPageSearchParams, firstTruckSearchValue } from "../truck-page-data";
 import TruckShell from "../truck-shell";
@@ -53,7 +55,16 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
   );
   if (!details) notFound();
 
-  const { truck, assignments } = details;
+  const { truck, assignments, providerAssignments } = details;
+  const vehicleLabel = [truck.make, truck.model]
+    .filter(Boolean)
+    .join(" ");
+  const vehicleDetail = [
+    vehicleLabel || null,
+    truck.year ? String(truck.year) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const canManage = canManageFleet(context.membership.role);
   const alert = firstTruckSearchValue(query.error);
   const assignedWeight =
@@ -151,6 +162,30 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
               </dd>
             </div>
             <div>
+              <dt className={labelClass}>Vehicle type</dt>
+              <dd className="mt-1 text-sm font-medium text-slate-800">
+                {formatTruckVehicleType(truck.vehicleType)}
+              </dd>
+            </div>
+            <div>
+              <dt className={labelClass}>Make / model / year</dt>
+              <dd className="mt-1 break-words text-sm font-medium text-slate-800">
+                {vehicleDetail || "Not recorded"}
+              </dd>
+            </div>
+            <div>
+              <dt className={labelClass}>License plate</dt>
+              <dd className="mt-1 break-words text-sm font-medium text-slate-800">
+                {truck.licensePlate ?? "Not recorded"}
+              </dd>
+            </div>
+            <div>
+              <dt className={labelClass}>Provider status</dt>
+              <dd className="mt-1 break-words text-sm font-medium text-slate-800">
+                {truck.providerStatus ?? "Not reported"}
+              </dd>
+            </div>
+            <div>
               <dt className={labelClass}>Current location</dt>
               <dd className="mt-1 break-words text-sm font-medium text-slate-800">
                 {truck.currentLocation ?? "Not recorded"}
@@ -176,6 +211,39 @@ async function TruckDetailsContent({ params, searchParams }: Props) {
               </div>
             )}
           </dl>
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <p className={labelClass}>Provider-reported driver</p>
+            {providerAssignments.length === 0 ? (
+              <p className="mt-1 text-sm text-slate-600">
+                No provider vehicle assignment reported.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-2">
+                {providerAssignments.map((assignment) => (
+                  <li
+                    key={assignment.id}
+                    className="flex flex-wrap items-center gap-2 text-sm"
+                  >
+                    <Link
+                      href={`/dashboard/drivers/${encodeURIComponent(assignment.driver.id)}?organizationId=${encodeURIComponent(context.organization.id)}`}
+                      className="font-semibold text-slate-900 hover:underline"
+                    >
+                      {assignment.driver.name}
+                    </Link>
+                    <Badge tone="neutral">{assignment.providerKey}</Badge>
+                    <span className="text-xs text-slate-500">
+                      reported {formatHosFreshness(assignment.observedAt.toISOString())}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-2 text-xs text-slate-500">
+              Provider pairing is separate from the TRUXERA dispatch assignment
+              below.
+            </p>
+          </div>
         </section>
 
         <section className="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

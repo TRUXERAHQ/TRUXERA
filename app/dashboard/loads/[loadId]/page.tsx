@@ -7,7 +7,14 @@ import {
 } from "@/src/fleet/delivery-lifecycle";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
 import { getLoadDetailsForOrganization } from "@/src/prisma/operations-data";
+import { getDriverHosForOrganization } from "@/src/prisma/driver-hos-data";
+import {
+  evaluateHosDriveRisk,
+  formatHosDurationMs,
+  type DriverHosView,
+} from "@/src/integrations/hos";
 import DeliveryStatusForm from "../delivery-status-form";
+import DriveTimeForm from "../drive-time-form";
 import {
   DeliveryChain,
   RecoveryImpactPanel,
@@ -98,6 +105,35 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
     loadId,
   );
   if (!details) notFound();
+
+  // HOS read path for the deterministic drive-time check: one authorized
+  // signal read per driver with an active assignment on this load.
+  const assignedDriverIds = [
+    ...new Set(
+      details.assignments
+        .filter((assignment) => assignment.endedAt === null)
+        .map((assignment) => assignment.driverId),
+    ),
+  ];
+  const hosEntries = await Promise.all(
+    assignedDriverIds.map(
+      async (driverId) =>
+        [
+          driverId,
+          await getDriverHosForOrganization(
+            context.userId,
+            context.organization.id,
+            driverId,
+          ),
+        ] as const,
+    ),
+  );
+  const hosByDriverId = new Map<string, DriverHosView>(
+    hosEntries.filter(
+      (entry): entry is readonly [string, DriverHosView] =>
+        entry[1] !== null,
+    ),
+  );
 
   const assignmentsByDeliveryId = new Map(
     details.assignments
@@ -207,14 +243,19 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
         <BackLink href={`/dashboard/loads?${organizationQuery(context.organization.id)}`}>
           Back to loads
         </BackLink>
-        {(context.created || context.updated || context.statusUpdated) && (
+        {(context.created ||
+          context.updated ||
+          context.statusUpdated ||
+          context.driveTimeUpdated) && (
           <div className="mt-5">
             <Notice tone="success">
               {context.created
                 ? "Load and delivery stops created."
                 : context.statusUpdated
                   ? "Delivery status updated and recorded in event history."
-                  : "Load details updated."}
+                  : context.driveTimeUpdated
+                    ? "Required driving time updated."
+                    : "Load details updated."}
             </Notice>
           </div>
         )}
@@ -306,6 +347,18 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                 const risk = riskAnalyses.get(delivery.id);
                 const statusTransitions =
                   getAllowedDeliveryStatusTransitions(delivery.status);
+                const driverHos = assignment
+                  ? hosByDriverId.get(assignment.driverId)
+                  : undefined;
+                const hosRisk = driverHos
+                  ? evaluateHosDriveRisk({
+                      hos: driverHos,
+                      requiredDrivingTimeMs:
+                        delivery.requiredDriveMinutes === null
+                          ? null
+                          : delivery.requiredDriveMinutes * 60_000,
+                    })
+                  : null;
                 return (
                   <li key={delivery.id} className="px-5 py-5">
                     <div className="grid gap-4 md:grid-cols-4">
@@ -349,6 +402,14 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                             ? "Not recorded"
                             : `${Number(details.load.weightKg).toLocaleString()} kg`}
                         </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Required drive:{" "}
+                          {delivery.requiredDriveMinutes === null
+                            ? "Not set"
+                            : formatHosDurationMs(
+                                delivery.requiredDriveMinutes * 60_000,
+                              )}
+                        </p>
                       </div>
                       <div className="min-w-0">
                         <p className={labelClass}>Current assignment</p>
@@ -357,6 +418,33 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                             ? `Truck ${assignment.truck.unitNumber} · ${assignment.driver.name}`
                             : "Unassigned"}
                         </p>
+                        {hosRisk && (
+                          <p className="mt-1.5">
+                            <Badge
+                              tone={
+                                hosRisk.state === "AT_RISK"
+                                  ? "warning"
+                                  : hosRisk.state === "CLEAR"
+                                    ? "success"
+                                    : "neutral"
+                              }
+                            >
+                              {hosRisk.state === "AT_RISK"
+                                ? "HOS drive risk"
+                                : hosRisk.state === "CLEAR"
+                                  ? "HOS drive time sufficient"
+                                  : hosRisk.state === "STALE"
+                                    ? "HOS data stale"
+                                    : "HOS drive check unavailable"}
+                            </Badge>
+                            {hosRisk.state === "AT_RISK" &&
+                              hosRisk.detail && (
+                                <span className="mt-1 block text-xs text-amber-800">
+                                  {hosRisk.detail}
+                                </span>
+                              )}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -527,6 +615,15 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                         </>
                       );
                     })()}
+
+                    {context.canManage && (
+                      <DriveTimeForm
+                        organizationId={context.organization.id}
+                        deliveryId={delivery.id}
+                        loadId={details.load.id}
+                        currentMinutes={delivery.requiredDriveMinutes}
+                      />
+                    )}
 
                     {context.canManage && statusTransitions.length > 0 && (
                       <DeliveryStatusForm

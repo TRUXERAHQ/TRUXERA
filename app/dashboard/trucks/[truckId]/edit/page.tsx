@@ -72,6 +72,11 @@ async function EditTruckContent({ params, searchParams }: Props) {
                     : String(details.truck.capacityKg),
                 status: details.truck.status,
                 currentLocation: details.truck.currentLocation,
+                vehicleType: details.truck.vehicleType,
+                make: details.truck.make,
+                model: details.truck.model,
+                year: details.truck.year,
+                licensePlate: details.truck.licensePlate,
               }}
             />
           </div>

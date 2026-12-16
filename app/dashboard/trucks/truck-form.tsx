@@ -6,6 +6,7 @@ import {
   updateTruckAction,
 } from "./actions";
 import { truckStatuses } from "@/src/trucks/truck-validation";
+import { truckVehicleTypes } from "@/src/trucks/truck-type";
 import { buttonPrimaryClass, inputClass, labelClass } from "../ui";
 
 type Props = {
@@ -17,6 +18,11 @@ type Props = {
     capacityKg: string | null;
     status: string;
     currentLocation: string | null;
+    vehicleType?: string | null;
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    licensePlate?: string | null;
   };
 };
 
@@ -117,6 +123,100 @@ export default function TruckForm({
               </option>
             ))}
           </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="vehicle-type"
+            className={labelClass}
+          >
+            Vehicle type
+          </label>
+          <select
+            id="vehicle-type"
+            name="vehicleType"
+            defaultValue={initial?.vehicleType ?? ""}
+            className={inputClass}
+          >
+            <option value="">Not recorded</option>
+            {truckVehicleTypes.map((type) => (
+              <option key={type} value={type}>
+                {type
+                  .toLowerCase()
+                  .split("_")
+                  .map((word) => word[0].toUpperCase() + word.slice(1))
+                  .join(" ")}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="make"
+            className={labelClass}
+          >
+            Make
+          </label>
+          <input
+            id="make"
+            name="make"
+            maxLength={80}
+            autoComplete="off"
+            defaultValue={initial?.make ?? ""}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="model"
+            className={labelClass}
+          >
+            Model
+          </label>
+          <input
+            id="model"
+            name="model"
+            maxLength={80}
+            autoComplete="off"
+            defaultValue={initial?.model ?? ""}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="year"
+            className={labelClass}
+          >
+            Model year
+          </label>
+          <input
+            id="year"
+            name="year"
+            inputMode="numeric"
+            maxLength={4}
+            defaultValue={initial?.year ?? ""}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="license-plate"
+            className={labelClass}
+          >
+            License plate
+          </label>
+          <input
+            id="license-plate"
+            name="licensePlate"
+            maxLength={20}
+            autoComplete="off"
+            defaultValue={initial?.licensePlate ?? ""}
+            className={`${inputClass} uppercase`}
+          />
         </div>
 
         <div className="sm:col-span-2">

@@ -85,6 +85,11 @@ export function mapSamsaraVehicle(raw: unknown): NormalizedEntity {
       make: str,
       model: str,
       year: num,
+      vehicleType: (v) =>
+        str(vehicle["vehicleType"]) ??
+        str(vehicle["vehicle_type"]) ??
+        str(vehicle["bodyType"]) ??
+        str(v),
       externalIds: (v) => (asRecord(v) ? v : null),
       tags: (v) => (Array.isArray(v) ? v : null),
     }),

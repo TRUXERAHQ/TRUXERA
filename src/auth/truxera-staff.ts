@@ -84,3 +84,17 @@ export async function resolveTruxeraStaffAccess(
   }
   return { ok: true, staff: { userId, email } };
 }
+
+/**
+ * True only when the current session resolves as TRUXERA staff AND its user
+ * id equals the given acting user id. Used to scope staff-only bypasses to
+ * the authenticated actor — a staff session can never vouch for a different
+ * userId. Fails closed.
+ */
+export async function isTruxeraStaffUserId(
+  userId: string,
+  getSession: () => Promise<TruxeraStaffSession> = defaultSession,
+): Promise<boolean> {
+  const access = await resolveTruxeraStaffAccess(getSession);
+  return access.ok && access.staff.userId === userId;
+}

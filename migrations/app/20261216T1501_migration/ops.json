@@ -1,0 +1,954 @@
+[
+  {
+    "id": "table.ProviderVehicleAssignment",
+    "label": "Create table \"ProviderVehicleAssignment\"",
+    "summary": "Creates table \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"ProviderVehicleAssignment\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"ProviderVehicleAssignment\"",
+        "sql": "CREATE TABLE \"public\".\"ProviderVehicleAssignment\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"driverId\" uuid NOT NULL,\n  \"externalDriverId\" text NOT NULL,\n  \"externalVehicleId\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"integrationId\" uuid NOT NULL,\n  \"observedAt\" timestamptz(3) NOT NULL,\n  \"organizationId\" uuid NOT NULL,\n  \"providerKey\" text NOT NULL,\n  \"truckId\" uuid NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"ProviderVehicleAssignment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"ProviderVehicleAssignment\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.licensePlate",
+    "label": "Add column \"licensePlate\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "licensePlate",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"licensePlate\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "licensePlate"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"licensePlate\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"licensePlate\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"licensePlate\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"licensePlate\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "licensePlate"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"licensePlate\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"licensePlate\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "licensePlate",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.make",
+    "label": "Add column \"make\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "make",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"make\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "make"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"make\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"make\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"make\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"make\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "make"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"make\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"make\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "make",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.model",
+    "label": "Add column \"model\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "model",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"model\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "model"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"model\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"model\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"model\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"model\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "model"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"model\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"model\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "model",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.providerStatus",
+    "label": "Add column \"providerStatus\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "providerStatus",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"providerStatus\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "providerStatus"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"providerStatus\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"providerStatus\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"providerStatus\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"providerStatus\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "providerStatus"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"providerStatus\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"providerStatus\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "providerStatus",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.vehicleType",
+    "label": "Add column \"vehicleType\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "vehicleType",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"vehicleType\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "vehicleType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"vehicleType\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"vehicleType\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"vehicleType\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"vehicleType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "vehicleType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"vehicleType\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"vehicleType\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "vehicleType",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Truck.year",
+    "label": "Add column \"year\" to \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "year",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"year\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "year"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"year\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"year\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD COLUMN \"year\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"year\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "year"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"year\" on \"Truck\""
+        }
+      },
+      {
+        "description": "verify column \"year\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Truck",
+          "year",
+          "integer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_id_key",
+    "label": "Add unique constraint on \"ProviderVehicleAssignment\" (organizationId, id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ProviderVehicleAssignment_organizationId_id_key",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ProviderVehicleAssignment_organizationId_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_id_key",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ProviderVehicleAssignment_organizationId_id_key\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ProviderVehicleAssignment_organizationId_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\" ADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_id_key\" UNIQUE (\"organizationId\", \"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ProviderVehicleAssignment_organizationId_id_key\" exists on (organizationId, id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_id_key",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "u",
+          "[\"organizationId\",\"id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_integrationId_truckId_",
+    "label": "Add unique constraint on \"ProviderVehicleAssignment\" (organizationId, integrationId, truckId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "ProviderVehicleAssignment_organizationId_integrationId_truckId_",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"ProviderVehicleAssignment_organizationId_integrationId_truckId_\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_integrationId_truckId_",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"ProviderVehicleAssignment_organizationId_integrationId_truckId_\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"ProviderVehicleAssignment_organizationId_integrationId_truckId_\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\" ADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_integrationId_truckId_\" UNIQUE (\"organizationId\", \"integrationId\", \"truckId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"ProviderVehicleAssignment_organizationId_integrationId_truckId_\" exists on (organizationId, integrationId, truckId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_integrationId_truckId_",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "u",
+          "[\"organizationId\",\"integrationId\",\"truckId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Truck.Truck_vehicleType_check_5ce92367",
+    "label": "Add check constraint \"Truck_vehicleType_check_5ce92367\" on \"Truck\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Truck_vehicleType_check_5ce92367",
+        "table": "Truck"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Truck_vehicleType_check_5ce92367\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Truck_vehicleType_check_5ce92367",
+          "public",
+          "\"public\".\"Truck\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Truck_vehicleType_check_5ce92367\" on \"Truck\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Truck_vehicleType_check_5ce92367\"",
+        "sql": "ALTER TABLE \"public\".\"Truck\" ADD CONSTRAINT \"Truck_vehicleType_check_5ce92367\" CHECK (\"vehicleType\" IN ('TRACTOR', 'BOX_TRUCK', 'STRAIGHT_TRUCK', 'VAN', 'PICKUP', 'OTHER', 'UNKNOWN'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Truck_vehicleType_check_5ce92367\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Truck_vehicleType_check_5ce92367",
+          "public",
+          "\"public\".\"Truck\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f",
+    "label": "Create index \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\"",
+        "sql": "CREATE INDEX \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\" ON \"public\".\"ProviderVehicleAssignment\" (\"organizationId\", \"driverId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\" exists on \"ProviderVehicleAssignment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f\"",
+          "i",
+          "I",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "btree",
+          "[\"organizationId\",\"driverId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_idx_2e17ef41",
+    "label": "Create index \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProviderVehicleAssignment_organizationId_idx_2e17ef41",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_idx_2e17ef41\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\"",
+        "sql": "CREATE INDEX \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\" ON \"public\".\"ProviderVehicleAssignment\" (\"organizationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProviderVehicleAssignment_organizationId_idx_2e17ef41\" exists on \"ProviderVehicleAssignment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_idx_2e17ef41\"",
+          "i",
+          "I",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "btree",
+          "[\"organizationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_integrationId_9775827b",
+    "label": "Create index \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProviderVehicleAssignment_organizationId_integrationId_9775827b",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_integrationId_9775827b\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\"",
+        "sql": "CREATE INDEX \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\" ON \"public\".\"ProviderVehicleAssignment\" (\"organizationId\", \"integrationId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProviderVehicleAssignment_organizationId_integrationId_9775827b\" exists on \"ProviderVehicleAssignment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_integrationId_9775827b\"",
+          "i",
+          "I",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "btree",
+          "[\"organizationId\",\"integrationId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a",
+    "label": "Create index \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\"",
+        "sql": "CREATE INDEX \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\" ON \"public\".\"ProviderVehicleAssignment\" (\"organizationId\", \"truckId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\" exists on \"ProviderVehicleAssignment\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a\"",
+          "i",
+          "I",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "btree",
+          "[\"organizationId\",\"truckId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_driverId_fkey",
+    "label": "Add foreign key \"ProviderVehicleAssignment_organizationId_driverId_fkey\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProviderVehicleAssignment_organizationId_driverId_fkey",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProviderVehicleAssignment_organizationId_driverId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_driverId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProviderVehicleAssignment_organizationId_driverId_fkey\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProviderVehicleAssignment_organizationId_driverId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\"\nADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_driverId_fkey\"\nFOREIGN KEY (\"organizationId\", \"driverId\")\nREFERENCES \"public\".\"Driver\" (\"organizationId\", \"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProviderVehicleAssignment_organizationId_driverId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_driverId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "f",
+          "[\"organizationId\",\"driverId\"]",
+          "\"public\".\"Driver\"",
+          "[\"organizationId\",\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_fkey",
+    "label": "Add foreign key \"ProviderVehicleAssignment_organizationId_fkey\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProviderVehicleAssignment_organizationId_fkey",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProviderVehicleAssignment_organizationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProviderVehicleAssignment_organizationId_fkey\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProviderVehicleAssignment_organizationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\"\nADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_fkey\"\nFOREIGN KEY (\"organizationId\")\nREFERENCES \"public\".\"Organization\" (\"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProviderVehicleAssignment_organizationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "f",
+          "[\"organizationId\"]",
+          "\"public\".\"Organization\"",
+          "[\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_integrationId_fkey",
+    "label": "Add foreign key \"ProviderVehicleAssignment_organizationId_integrationId_fkey\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProviderVehicleAssignment_organizationId_integrationId_fkey",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProviderVehicleAssignment_organizationId_integrationId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_integrationId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProviderVehicleAssignment_organizationId_integrationId_fkey\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProviderVehicleAssignment_organizationId_integrationId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\"\nADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_integrationId_fkey\"\nFOREIGN KEY (\"organizationId\", \"integrationId\")\nREFERENCES \"public\".\"Integration\" (\"organizationId\", \"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProviderVehicleAssignment_organizationId_integrationId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_integrationId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "f",
+          "[\"organizationId\",\"integrationId\"]",
+          "\"public\".\"Integration\"",
+          "[\"organizationId\",\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.ProviderVehicleAssignment.ProviderVehicleAssignment_organizationId_truckId_fkey",
+    "label": "Add foreign key \"ProviderVehicleAssignment_organizationId_truckId_fkey\" on \"ProviderVehicleAssignment\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "ProviderVehicleAssignment_organizationId_truckId_fkey",
+        "table": "ProviderVehicleAssignment"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"ProviderVehicleAssignment_organizationId_truckId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_truckId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"ProviderVehicleAssignment_organizationId_truckId_fkey\" on \"ProviderVehicleAssignment\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"ProviderVehicleAssignment_organizationId_truckId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderVehicleAssignment\"\nADD CONSTRAINT \"ProviderVehicleAssignment_organizationId_truckId_fkey\"\nFOREIGN KEY (\"organizationId\", \"truckId\")\nREFERENCES \"public\".\"Truck\" (\"organizationId\", \"id\")\nON DELETE RESTRICT\nON UPDATE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"ProviderVehicleAssignment_organizationId_truckId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "ProviderVehicleAssignment_organizationId_truckId_fkey",
+          "public",
+          "\"public\".\"ProviderVehicleAssignment\"",
+          "f",
+          "[\"organizationId\",\"truckId\"]",
+          "\"public\".\"Truck\"",
+          "[\"organizationId\",\"id\"]",
+          "r",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -60,6 +60,18 @@ enum TruckStatus {
   OUT_OF_SERVICE = "OUT_OF_SERVICE"
 }
 
+enum TruckVehicleType {
+  @@type("pg/text@1")
+
+  TRACTOR = "TRACTOR"
+  BOX_TRUCK = "BOX_TRUCK"
+  STRAIGHT_TRUCK = "STRAIGHT_TRUCK"
+  VAN = "VAN"
+  PICKUP = "PICKUP"
+  OTHER = "OTHER"
+  UNKNOWN = "UNKNOWN"
+}
+
 enum DriverStatus {
   @@type("pg/text@1")
 
@@ -366,6 +378,12 @@ model Truck {
   currentLocation   String?
   locationUpdatedAt DateTime?
   deactivatedAt     DateTime?
+  make              String?
+  model             String?
+  year              Int?
+  licensePlate      String?
+  vehicleType       TruckVehicleType?
+  providerStatus    String?
   createdAt         temporal.CreatedAt
   updatedAt         temporal.UpdatedAt
 
@@ -427,6 +445,9 @@ model Delivery {
   deliveryWindowStart DateTime?
   deliveryWindowEnd   DateTime?
   eta                 DateTime?
+  // Dispatcher-entered estimate of required driving time to this stop, in
+  // minutes. TRUXERA-owned planning data — never populated by providers.
+  requiredDriveMinutes Int?
   status              DeliveryStatus     @default(PLANNED)
   riskLevel           RiskLevel          @default(LOW)
   deliveredAt         DateTime?
@@ -463,6 +484,34 @@ model DispatchAssignment {
   @@index([organizationId, truckId, endedAt])
   @@index([organizationId, driverId, endedAt])
   @@index([assignedByUserId])
+}
+
+// Provider-reported driver↔vehicle pairing (e.g. Motive `current_driver`).
+// Distinct from DispatchAssignment, which is TRUXERA's operational
+// load/dispatch decision. One current row per vehicle per integration;
+// rewritten on each sync that reports the pairing, deleted when the
+// provider reports the vehicle unassigned.
+model ProviderVehicleAssignment {
+  id                Uuid        @id @onCreate(uuid(7))
+  organizationId    Uuid
+  integrationId     Uuid
+  providerKey       String
+  truckId           Uuid
+  driverId          Uuid
+  externalVehicleId String
+  externalDriverId  String
+  observedAt        DateTime
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
+
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  integration       Integration  @relation(fields: [organizationId, integrationId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  truck             Truck        @relation(fields: [organizationId, truckId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+  driver            Driver       @relation(fields: [organizationId, driverId], references: [organizationId, id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([organizationId, integrationId, truckId])
+  @@unique([organizationId, id])
+  @@index([organizationId, driverId])
 }
 
 model SupportRequest {

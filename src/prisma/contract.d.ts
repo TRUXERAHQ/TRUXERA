@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'c4ff500c4caad126fcd90580edbbaf4d6660eeecf63a0431166f88066629e91d'>;
+  StorageHashBase<'8fadfe785867b2ac62a64226d2e0921397b2fe36f57ec423ab8a1f5bf51adc90'>;
 export type ExecutionHash =
-  ExecutionHashBase<'d09f6b12325cae20bb1ad095815a6aeeba765b8758354f1c4f0bdbb69384b871'>;
+  ExecutionHashBase<'88e9ba4568130dcc0065c0410e0c0aabf45f8e847035acf8950b0a27e4e0aba2'>;
 export type ProfileHash =
   ProfileHashBase<'acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310'>;
 
@@ -514,6 +514,12 @@ type FieldTypeOverrides = {
           readonly output: 'AVAILABLE' | 'ON_ROUTE' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
           readonly input: 'AVAILABLE' | 'ON_ROUTE' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
         };
+        readonly vehicleType: {
+          readonly output:
+            'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+          readonly input:
+            'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+        };
       };
       readonly User: {
         readonly status: {
@@ -783,6 +789,12 @@ type ColumnTypeOverrides = {
         readonly output: 'AVAILABLE' | 'ON_ROUTE' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
         readonly input: 'AVAILABLE' | 'ON_ROUTE' | 'MAINTENANCE' | 'OUT_OF_SERVICE';
       };
+      readonly vehicleType: {
+        readonly output:
+          'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+        readonly input:
+          'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+      };
     };
     readonly User: {
       readonly status: {
@@ -864,6 +876,7 @@ export namespace Models {
     organizationId: FieldOutputTypes['public']['Delivery']['organizationId'];
     recipientName: FieldOutputTypes['public']['Delivery']['recipientName'];
     reference: FieldOutputTypes['public']['Delivery']['reference'];
+    requiredDriveMinutes: FieldOutputTypes['public']['Delivery']['requiredDriveMinutes'];
     riskLevel: FieldOutputTypes['public']['Delivery']['riskLevel'];
     status: FieldOutputTypes['public']['Delivery']['status'];
     stopNumber: FieldOutputTypes['public']['Delivery']['stopNumber'];
@@ -1133,6 +1146,24 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Organization']['updatedAt'];
     readonly [RelationKeys]?: never;
   };
+  export type public_ProviderVehicleAssignment = {
+    createdAt: FieldOutputTypes['public']['ProviderVehicleAssignment']['createdAt'];
+    driverId: FieldOutputTypes['public']['ProviderVehicleAssignment']['driverId'];
+    externalDriverId: FieldOutputTypes['public']['ProviderVehicleAssignment']['externalDriverId'];
+    externalVehicleId: FieldOutputTypes['public']['ProviderVehicleAssignment']['externalVehicleId'];
+    id: FieldOutputTypes['public']['ProviderVehicleAssignment']['id'];
+    integrationId: FieldOutputTypes['public']['ProviderVehicleAssignment']['integrationId'];
+    observedAt: FieldOutputTypes['public']['ProviderVehicleAssignment']['observedAt'];
+    organizationId: FieldOutputTypes['public']['ProviderVehicleAssignment']['organizationId'];
+    providerKey: FieldOutputTypes['public']['ProviderVehicleAssignment']['providerKey'];
+    truckId: FieldOutputTypes['public']['ProviderVehicleAssignment']['truckId'];
+    updatedAt: FieldOutputTypes['public']['ProviderVehicleAssignment']['updatedAt'];
+    driver: public_Driver;
+    integration: public_Integration;
+    organization: public_Organization;
+    truck: public_Truck;
+    readonly [RelationKeys]?: 'driver' | 'integration' | 'organization' | 'truck';
+  };
   export type public_SupportMessage = {
     authorKind: FieldOutputTypes['public']['SupportMessage']['authorKind'];
     authorUserId: FieldOutputTypes['public']['SupportMessage']['authorUserId'];
@@ -1182,12 +1213,18 @@ export namespace Models {
     currentLocation: FieldOutputTypes['public']['Truck']['currentLocation'];
     deactivatedAt: FieldOutputTypes['public']['Truck']['deactivatedAt'];
     id: FieldOutputTypes['public']['Truck']['id'];
+    licensePlate: FieldOutputTypes['public']['Truck']['licensePlate'];
     locationUpdatedAt: FieldOutputTypes['public']['Truck']['locationUpdatedAt'];
+    make: FieldOutputTypes['public']['Truck']['make'];
+    model: FieldOutputTypes['public']['Truck']['model'];
     organizationId: FieldOutputTypes['public']['Truck']['organizationId'];
+    providerStatus: FieldOutputTypes['public']['Truck']['providerStatus'];
     status: FieldOutputTypes['public']['Truck']['status'];
     unitNumber: FieldOutputTypes['public']['Truck']['unitNumber'];
     updatedAt: FieldOutputTypes['public']['Truck']['updatedAt'];
+    vehicleType: FieldOutputTypes['public']['Truck']['vehicleType'];
     vin: FieldOutputTypes['public']['Truck']['vin'];
+    year: FieldOutputTypes['public']['Truck']['year'];
     organization: public_Organization;
     readonly [RelationKeys]?: 'organization';
   };
@@ -1235,6 +1272,7 @@ export declare const models: {
     OperationalSignal: Models.public_OperationalSignal;
     OperationalSignalLatest: Models.public_OperationalSignalLatest;
     Organization: Models.public_Organization;
+    ProviderVehicleAssignment: Models.public_ProviderVehicleAssignment;
     SupportMessage: Models.public_SupportMessage;
     SupportRequest: Models.public_SupportRequest;
     TrialClaim: Models.public_TrialClaim;
@@ -1604,6 +1642,12 @@ type ContractBase = Omit<
                 readonly reference: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly requiredDriveMinutes: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -3674,6 +3718,160 @@ type ContractBase = Omit<
               indexes: readonly [];
               foreignKeys: readonly [];
             };
+            readonly ProviderVehicleAssignment: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly driverId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly externalDriverId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly externalVehicleId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly integrationId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly observedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly organizationId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly providerKey: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly truckId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [
+                { readonly columns: readonly ['organizationId', 'id'] },
+                { readonly columns: readonly ['organizationId', 'integrationId', 'truckId'] },
+              ];
+              indexes: readonly [
+                {
+                  readonly name: 'ProviderVehicleAssignment_organizationId_driverId_idx_bf04388f';
+                  readonly prefix: 'ProviderVehicleAssignment_organizationId_driverId_idx';
+                  readonly columns: readonly ['organizationId', 'driverId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProviderVehicleAssignment_organizationId_idx_2e17ef41';
+                  readonly prefix: 'ProviderVehicleAssignment_organizationId_idx';
+                  readonly columns: readonly ['organizationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProviderVehicleAssignment_organizationId_integrationId_9775827b';
+                  readonly prefix: 'ProviderVehicleAssignment_organizationId_integrationId';
+                  readonly columns: readonly ['organizationId', 'integrationId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ProviderVehicleAssignment_organizationId_truckId_idx_47b6ba1a';
+                  readonly prefix: 'ProviderVehicleAssignment_organizationId_truckId_idx';
+                  readonly columns: readonly ['organizationId', 'truckId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProviderVehicleAssignment';
+                    readonly columns: readonly ['organizationId', 'driverId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Driver';
+                    readonly columns: readonly ['organizationId', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProviderVehicleAssignment';
+                    readonly columns: readonly ['organizationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Organization';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProviderVehicleAssignment';
+                    readonly columns: readonly ['organizationId', 'integrationId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Integration';
+                    readonly columns: readonly ['organizationId', 'id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ProviderVehicleAssignment';
+                    readonly columns: readonly ['organizationId', 'truckId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Truck';
+                    readonly columns: readonly ['organizationId', 'id'];
+                  };
+                },
+              ];
+            };
             readonly SupportMessage: {
               columns: {
                 readonly authorKind: {
@@ -4011,6 +4209,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly licensePlate: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly locationUpdatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -4018,10 +4222,28 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly make: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly model: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly organizationId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly providerStatus: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly status: {
@@ -4047,9 +4269,21 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly vehicleType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly vin: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly year: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -4386,6 +4620,18 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['AVAILABLE', 'ON_ROUTE', 'MAINTENANCE', 'OUT_OF_SERVICE'];
             };
+            readonly TruckVehicleType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'TRACTOR',
+                'BOX_TRUCK',
+                'STRAIGHT_TRUCK',
+                'VAN',
+                'PICKUP',
+                'OTHER',
+                'UNKNOWN',
+              ];
+            };
             readonly UserStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['ACTIVE', 'SUSPENDED', 'BLOCKED', 'REMOVED'];
@@ -4464,6 +4710,10 @@ type ContractBase = Omit<
     readonly Organization: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Organization';
+    };
+    readonly ProviderVehicleAssignment: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ProviderVehicleAssignment';
     };
     readonly SupportMessage: {
       readonly namespace: 'public' & NamespaceId;
@@ -4802,6 +5052,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly requiredDriveMinutes: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly riskLevel: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4861,6 +5115,7 @@ type ContractBase = Omit<
                 readonly organizationId: { readonly column: 'organizationId' };
                 readonly recipientName: { readonly column: 'recipientName' };
                 readonly reference: { readonly column: 'reference' };
+                readonly requiredDriveMinutes: { readonly column: 'requiredDriveMinutes' };
                 readonly riskLevel: { readonly column: 'riskLevel' };
                 readonly status: { readonly column: 'status' };
                 readonly stopNumber: { readonly column: 'stopNumber' };
@@ -6459,6 +6714,133 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ProviderVehicleAssignment: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly driverId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly externalDriverId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly externalVehicleId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly integrationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly observedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly organizationId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly providerKey: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly truckId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly driver: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Driver';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId', 'driverId'];
+                  readonly targetFields: readonly ['organizationId', 'id'];
+                };
+              };
+              readonly integration: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Integration';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId', 'integrationId'];
+                  readonly targetFields: readonly ['organizationId', 'id'];
+                };
+              };
+              readonly organization: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Organization';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly truck: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Truck';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['organizationId', 'truckId'];
+                  readonly targetFields: readonly ['organizationId', 'id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ProviderVehicleAssignment';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly driverId: { readonly column: 'driverId' };
+                readonly externalDriverId: { readonly column: 'externalDriverId' };
+                readonly externalVehicleId: { readonly column: 'externalVehicleId' };
+                readonly id: { readonly column: 'id' };
+                readonly integrationId: { readonly column: 'integrationId' };
+                readonly observedAt: { readonly column: 'observedAt' };
+                readonly organizationId: { readonly column: 'organizationId' };
+                readonly providerKey: { readonly column: 'providerKey' };
+                readonly truckId: { readonly column: 'truckId' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly SupportMessage: {
             readonly fields: {
               readonly authorKind: {
@@ -6746,6 +7128,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly licensePlate: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly locationUpdatedAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -6754,9 +7140,21 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly make: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly model: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly organizationId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly providerStatus: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly status: {
                 readonly nullable: false;
@@ -6774,9 +7172,17 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly vehicleType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly vin: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly year: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
@@ -6802,12 +7208,18 @@ type ContractBase = Omit<
                 readonly currentLocation: { readonly column: 'currentLocation' };
                 readonly deactivatedAt: { readonly column: 'deactivatedAt' };
                 readonly id: { readonly column: 'id' };
+                readonly licensePlate: { readonly column: 'licensePlate' };
                 readonly locationUpdatedAt: { readonly column: 'locationUpdatedAt' };
+                readonly make: { readonly column: 'make' };
+                readonly model: { readonly column: 'model' };
                 readonly organizationId: { readonly column: 'organizationId' };
+                readonly providerStatus: { readonly column: 'providerStatus' };
                 readonly status: { readonly column: 'status' };
                 readonly unitNumber: { readonly column: 'unitNumber' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly vehicleType: { readonly column: 'vehicleType' };
                 readonly vin: { readonly column: 'vin' };
+                readonly year: { readonly column: 'year' };
               };
             };
           };
@@ -7192,6 +7604,18 @@ type ContractBase = Omit<
               { readonly name: 'OUT_OF_SERVICE'; readonly value: 'OUT_OF_SERVICE' },
             ];
           };
+          readonly TruckVehicleType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'TRACTOR'; readonly value: 'TRACTOR' },
+              { readonly name: 'BOX_TRUCK'; readonly value: 'BOX_TRUCK' },
+              { readonly name: 'STRAIGHT_TRUCK'; readonly value: 'STRAIGHT_TRUCK' },
+              { readonly name: 'VAN'; readonly value: 'VAN' },
+              { readonly name: 'PICKUP'; readonly value: 'PICKUP' },
+              { readonly name: 'OTHER'; readonly value: 'OTHER' },
+              { readonly name: 'UNKNOWN'; readonly value: 'UNKNOWN' },
+            ];
+          };
           readonly UserStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -7375,6 +7799,15 @@ type ContractBase = Omit<
             { readonly name: 'ON_ROUTE'; readonly value: 'ON_ROUTE' },
             { readonly name: 'MAINTENANCE'; readonly value: 'MAINTENANCE' },
             { readonly name: 'OUT_OF_SERVICE'; readonly value: 'OUT_OF_SERVICE' },
+          ];
+          readonly TruckVehicleType: readonly [
+            { readonly name: 'TRACTOR'; readonly value: 'TRACTOR' },
+            { readonly name: 'BOX_TRUCK'; readonly value: 'BOX_TRUCK' },
+            { readonly name: 'STRAIGHT_TRUCK'; readonly value: 'STRAIGHT_TRUCK' },
+            { readonly name: 'VAN'; readonly value: 'VAN' },
+            { readonly name: 'PICKUP'; readonly value: 'PICKUP' },
+            { readonly name: 'OTHER'; readonly value: 'OTHER' },
+            { readonly name: 'UNKNOWN'; readonly value: 'UNKNOWN' },
           ];
           readonly UserStatus: readonly [
             { readonly name: 'ACTIVE'; readonly value: 'ACTIVE' },
@@ -8022,6 +8455,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Organization';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ProviderVehicleAssignment';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'ProviderVehicleAssignment';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'ProviderVehicleAssignment';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

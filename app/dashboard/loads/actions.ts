@@ -7,11 +7,13 @@ import {
   isDeliveryStatus,
 } from "@/src/fleet/delivery-lifecycle";
 import {
+  parseDeliveryDriveTimeInput,
   parseLoadInput,
   parseLoadUpdateInput,
 } from "@/src/fleet/operations-validation";
 import {
   createLoadForUser,
+  updateDeliveryDriveTimeForUser,
   updateDeliveryStatusForUser,
   updateLoadForUser,
 } from "@/src/prisma/operations-data";
@@ -70,6 +72,40 @@ export async function updateLoadAction(
 
   redirect(
     `/dashboard/loads/${encodeURIComponent(result.value.id)}?organizationId=${encodeURIComponent(organizationId)}&updated=1`,
+  );
+}
+
+export async function updateDeliveryDriveTimeAction(
+  _previousState: OperationActionState,
+  formData: FormData,
+): Promise<OperationActionState> {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+
+  const organizationId = formData.get("organizationId");
+  const deliveryId = formData.get("deliveryId");
+  const loadId = formData.get("loadId");
+  if (
+    !isUuid(organizationId) ||
+    !isUuid(deliveryId) ||
+    !isUuid(loadId)
+  ) {
+    return { error: "Choose a valid delivery." };
+  }
+
+  const parsed = parseDeliveryDriveTimeInput(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const result = await updateDeliveryDriveTimeForUser(
+    session.user.id,
+    organizationId,
+    deliveryId,
+    parsed.input,
+  );
+  if (!result.ok) return { error: result.error };
+
+  redirect(
+    `/dashboard/loads/${encodeURIComponent(result.value.loadId)}?organizationId=${encodeURIComponent(organizationId)}&driveTimeUpdated=1`,
   );
 }
 

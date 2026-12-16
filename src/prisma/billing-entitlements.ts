@@ -1,11 +1,11 @@
-import { db } from "./db";
+import { db } from "./db.ts";
 import {
   checkUsageWithinLimit,
   integrationLimitErrorMessage,
   resolveBillingState,
   vehicleLimitErrorMessage,
   type BillingState,
-} from "../billing/billing";
+} from "../billing/billing.ts";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type BillingStore = { orm: Tx["orm"] };
@@ -60,11 +60,18 @@ export async function assertVehicleSlotAvailable(
  * Integration entitlement gate. Counts integrations occupying an active
  * slot — every lifecycle status except DISCONNECTED. Call inside the
  * connection transaction after the organization row is locked.
+ *
+ * `bypassPlanLimit` skips ONLY the plan integration-count check. Callers
+ * must resolve it server-side from a trusted staff authorization check;
+ * it never affects org membership, credential, or webhook validation.
  */
 export async function assertIntegrationSlotAvailable(
   store: BillingStore,
   organizationId: string,
+  options?: { bypassPlanLimit?: boolean },
 ): Promise<LimitGateResult> {
+  if (options?.bypassPlanLimit) return { ok: true };
+
   const state = await resolveOrgBillingState(store, organizationId);
   const limit = state.limits.integrations;
   if (typeof limit !== "number") return { ok: true };
