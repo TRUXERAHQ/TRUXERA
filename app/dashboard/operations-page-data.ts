@@ -19,6 +19,8 @@ export type OperationsSearchParams = {
   reassignedDeliveryId?: string | string[];
   statusUpdated?: string | string[];
   driveTimeUpdated?: string | string[];
+  scheduleUpdated?: string | string[];
+  vehicleTypeUpdated?: string | string[];
   error?: string | string[];
   status?: string | string[];
   priority?: string | string[];
@@ -89,6 +91,9 @@ export async function getOperationsPageContext(
     reassignedDeliveryId: firstValue(searchParams.reassignedDeliveryId),
     statusUpdated: firstValue(searchParams.statusUpdated) === "1",
     driveTimeUpdated: firstValue(searchParams.driveTimeUpdated) === "1",
+    scheduleUpdated: firstValue(searchParams.scheduleUpdated) === "1",
+    vehicleTypeUpdated:
+      firstValue(searchParams.vehicleTypeUpdated) === "1",
     hasError: Boolean(firstValue(searchParams.error)),
   };
 }

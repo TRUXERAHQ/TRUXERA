@@ -142,7 +142,10 @@ export async function getNotificationsForOrganization(input: {
       analyzedAt: now,
       deliveries: board.deliveries.map((delivery) => ({
         ...delivery,
-        load: { weightKg: delivery.load.weightKg },
+        load: {
+          weightKg: delivery.load.weightKg,
+          requiredVehicleType: delivery.load.requiredVehicleType,
+        },
       })),
       trucks: board.trucks.map((truck) => ({
         id: truck.id,
@@ -152,6 +155,7 @@ export async function getNotificationsForOrganization(input: {
         deactivatedAt: truck.deactivatedAt,
         capacityKg:
           truck.capacityKg === null ? null : Number(truck.capacityKg),
+        vehicleType: truck.vehicleType,
       })),
       drivers: board.drivers.map((driver) => ({
         id: driver.id,

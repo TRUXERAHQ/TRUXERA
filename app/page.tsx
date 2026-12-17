@@ -378,7 +378,10 @@ async function Dashboard({ searchParams }: HomeProps) {
           analyzedAt: new Date(),
           deliveries: operationalBoard.deliveries.map((delivery) => ({
             ...delivery,
-            load: { weightKg: delivery.load.weightKg },
+            load: {
+              weightKg: delivery.load.weightKg,
+              requiredVehicleType: delivery.load.requiredVehicleType,
+            },
           })),
           trucks: operationalBoard.trucks.map((truck) => ({
             id: truck.id,
@@ -388,6 +391,7 @@ async function Dashboard({ searchParams }: HomeProps) {
             deactivatedAt: truck.deactivatedAt,
             capacityKg:
               truck.capacityKg === null ? null : Number(truck.capacityKg),
+            vehicleType: truck.vehicleType,
           })),
           drivers: operationalBoard.drivers.map((driver) => ({
             id: driver.id,

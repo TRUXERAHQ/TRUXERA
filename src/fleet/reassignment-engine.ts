@@ -3,6 +3,7 @@ export type ReassignmentDelivery = {
   organizationId: string;
   loadId: string;
   weightKg: number | string | null;
+  requiredVehicleType: string | null;
 };
 
 export type ReassignmentTruck = {
@@ -12,6 +13,7 @@ export type ReassignmentTruck = {
   status: string;
   deactivatedAt: Date | null;
   capacityKg: number | string | null;
+  vehicleType: string | null;
 };
 
 export type ReassignmentDriver = {
@@ -159,6 +161,28 @@ export function assessReassignmentCandidate(
       score: null,
       capacityUtilizationPercent: null,
     };
+  }
+
+  const requiredVehicleType = delivery.requiredVehicleType;
+  if (requiredVehicleType) {
+    const truckVehicleType = truck.vehicleType;
+    if (truckVehicleType === null || truckVehicleType === "UNKNOWN") {
+      return {
+        status: "INSUFFICIENT_DATA",
+        reason:
+          "The load requires a specific vehicle type but the truck's vehicle type is unknown; vehicle-type fit cannot be verified.",
+        score: null,
+        capacityUtilizationPercent: null,
+      };
+    }
+    if (truckVehicleType !== requiredVehicleType) {
+      return {
+        status: "INELIGIBLE",
+        reason: `The truck type (${truckVehicleType}) does not match the required vehicle type (${requiredVehicleType}).`,
+        score: null,
+        capacityUtilizationPercent: null,
+      };
+    }
   }
 
   const weightKg = numericValue(delivery.weightKg);

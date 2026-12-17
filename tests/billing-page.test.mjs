@@ -235,7 +235,7 @@ test("operational mutations are gated at the data layer, not just pages", () => 
   assert.equal(operationsData.includes("operationalMutationErrorMessage"), true);
   assert.equal(
     operationsData.split("authorizeWrite(tx, userId, organizationId)").length - 1,
-    8,
+    10,
   );
 
   const truckData = readFileSync(

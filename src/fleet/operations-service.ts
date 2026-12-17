@@ -1,4 +1,5 @@
 import type {
+  DeliveryScheduleInput,
   DeliveryStopInput,
   DriverInput,
   LoadInput,
@@ -86,6 +87,47 @@ export async function updateLoadDetails(
   return { ok: true, value: { id: loadId } };
 }
 
+export type DeliveryScheduleRepository = {
+  findDelivery(
+    deliveryId: string,
+  ): Promise<{
+    id: string;
+    organizationId: string;
+    loadId: string;
+  } | null>;
+  updateDeliverySchedule(
+    deliveryId: string,
+    input: DeliveryScheduleInput,
+  ): Promise<void>;
+};
+
+export async function updateDeliverySchedule(
+  organizationId: string,
+  deliveryId: string,
+  input: DeliveryScheduleInput,
+  repository: DeliveryScheduleRepository,
+): Promise<OperationResult<{ id: string; loadId: string }>> {
+  if (
+    input.deliveryWindowStart &&
+    input.deliveryWindowEnd &&
+    input.deliveryWindowEnd.getTime() <
+      input.deliveryWindowStart.getTime()
+  ) {
+    return {
+      ok: false,
+      error: "Delivery window end must not be before its start.",
+    };
+  }
+
+  const delivery = await repository.findDelivery(deliveryId);
+  if (!delivery || delivery.organizationId !== organizationId) {
+    return { ok: false, error: "This delivery could not be found." };
+  }
+
+  await repository.updateDeliverySchedule(deliveryId, input);
+  return { ok: true, value: { id: delivery.id, loadId: delivery.loadId } };
+}
+
 export async function createLoadWithDeliveries<
   TLoad extends { id: string },
 >(
@@ -98,6 +140,7 @@ export async function createLoadWithDeliveries<
     pickupAddress: input.pickupAddress,
     cargoDescription: input.cargoDescription,
     weightKg: input.weightKg,
+    requiredVehicleType: input.requiredVehicleType,
   });
 
   const deliveryIds: string[] = [];
@@ -118,6 +161,7 @@ export type DispatchDelivery = {
   loadId: string;
   status: DispatchDeliveryStatus;
   weightKg: number | string | null;
+  requiredVehicleType: string | null;
 };
 
 export type DispatchTruck = {
@@ -127,6 +171,7 @@ export type DispatchTruck = {
   status: string;
   deactivatedAt: Date | null;
   capacityKg: number | string | null;
+  vehicleType: string | null;
 };
 
 export type DispatchDriver = {
@@ -371,6 +416,7 @@ export async function reassignDelivery(
       organizationId: delivery.organizationId,
       loadId: delivery.loadId,
       weightKg: delivery.weightKg,
+      requiredVehicleType: delivery.requiredVehicleType,
     },
     {
       id: currentAssignment.id,
@@ -384,6 +430,7 @@ export async function reassignDelivery(
       status: truck.status,
       deactivatedAt: truck.deactivatedAt,
       capacityKg: truck.capacityKg,
+      vehicleType: truck.vehicleType,
     } satisfies ReassignmentTruck,
     {
       id: driver.id,

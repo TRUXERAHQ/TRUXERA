@@ -8,14 +8,18 @@ import {
 } from "@/src/fleet/delivery-lifecycle";
 import {
   parseDeliveryDriveTimeInput,
+  parseDeliveryScheduleInput,
   parseLoadInput,
   parseLoadUpdateInput,
+  parseLoadVehicleTypeInput,
 } from "@/src/fleet/operations-validation";
 import {
   createLoadForUser,
   updateDeliveryDriveTimeForUser,
+  updateDeliveryScheduleForUser,
   updateDeliveryStatusForUser,
   updateLoadForUser,
+  updateLoadVehicleTypeForUser,
 } from "@/src/prisma/operations-data";
 import { isUuid } from "@/src/trucks/truck-policy";
 
@@ -106,6 +110,69 @@ export async function updateDeliveryDriveTimeAction(
 
   redirect(
     `/dashboard/loads/${encodeURIComponent(result.value.loadId)}?organizationId=${encodeURIComponent(organizationId)}&driveTimeUpdated=1`,
+  );
+}
+
+export async function updateDeliveryScheduleAction(
+  _previousState: OperationActionState,
+  formData: FormData,
+): Promise<OperationActionState> {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+
+  const organizationId = formData.get("organizationId");
+  const deliveryId = formData.get("deliveryId");
+  const loadId = formData.get("loadId");
+  if (
+    !isUuid(organizationId) ||
+    !isUuid(deliveryId) ||
+    !isUuid(loadId)
+  ) {
+    return { error: "Choose a valid delivery." };
+  }
+
+  const parsed = parseDeliveryScheduleInput(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const result = await updateDeliveryScheduleForUser(
+    session.user.id,
+    organizationId,
+    deliveryId,
+    parsed.input,
+  );
+  if (!result.ok) return { error: result.error };
+
+  redirect(
+    `/dashboard/loads/${encodeURIComponent(result.value.loadId)}?organizationId=${encodeURIComponent(organizationId)}&scheduleUpdated=1`,
+  );
+}
+
+export async function updateLoadVehicleTypeAction(
+  _previousState: OperationActionState,
+  formData: FormData,
+): Promise<OperationActionState> {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+
+  const organizationId = formData.get("organizationId");
+  const loadId = formData.get("loadId");
+  if (!isUuid(organizationId) || !isUuid(loadId)) {
+    return { error: "The organization or load could not be found." };
+  }
+
+  const parsed = parseLoadVehicleTypeInput(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const result = await updateLoadVehicleTypeForUser(
+    session.user.id,
+    organizationId,
+    loadId,
+    parsed.input,
+  );
+  if (!result.ok) return { error: result.error };
+
+  redirect(
+    `/dashboard/loads/${encodeURIComponent(result.value.id)}?organizationId=${encodeURIComponent(organizationId)}&vehicleTypeUpdated=1`,
   );
 }
 

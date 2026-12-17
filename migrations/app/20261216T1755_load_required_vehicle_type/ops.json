@@ -1,0 +1,109 @@
+[
+  {
+    "id": "column.public.Load.requiredVehicleType",
+    "label": "Add column \"requiredVehicleType\" to \"Load\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "requiredVehicleType",
+        "table": "Load"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"requiredVehicleType\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Load",
+          "requiredVehicleType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"requiredVehicleType\" on \"Load\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"requiredVehicleType\"",
+        "sql": "ALTER TABLE \"public\".\"Load\" ADD COLUMN \"requiredVehicleType\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"requiredVehicleType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Load",
+          "requiredVehicleType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"requiredVehicleType\" on \"Load\""
+        }
+      },
+      {
+        "description": "verify column \"requiredVehicleType\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Load",
+          "requiredVehicleType",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.Load.Load_requiredVehicleType_check_604f2ffb",
+    "label": "Add check constraint \"Load_requiredVehicleType_check_604f2ffb\" on \"Load\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "Load_requiredVehicleType_check_604f2ffb",
+        "table": "Load"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Load_requiredVehicleType_check_604f2ffb\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Load_requiredVehicleType_check_604f2ffb",
+          "public",
+          "\"public\".\"Load\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Load_requiredVehicleType_check_604f2ffb\" on \"Load\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"Load_requiredVehicleType_check_604f2ffb\"",
+        "sql": "ALTER TABLE \"public\".\"Load\" ADD CONSTRAINT \"Load_requiredVehicleType_check_604f2ffb\" CHECK (\"requiredVehicleType\" IN ('TRACTOR', 'BOX_TRUCK', 'STRAIGHT_TRUCK', 'VAN', 'PICKUP', 'OTHER', 'UNKNOWN'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"Load_requiredVehicleType_check_604f2ffb\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "Load_requiredVehicleType_check_604f2ffb",
+          "public",
+          "\"public\".\"Load\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

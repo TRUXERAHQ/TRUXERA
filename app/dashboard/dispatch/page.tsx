@@ -13,6 +13,7 @@ import {
   ReassignDeliveryForm,
 } from "./assignment-forms";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
+import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-data";
 import TruckShell from "../trucks/truck-shell";
 import {
   Badge,
@@ -97,13 +98,23 @@ async function DispatchContent({ searchParams }: Props) {
         }]
       : [],
   );
+  const analyzedAt = new Date();
+  const vehicleMotion = await getVehicleMotionForOrganization(
+    context.userId,
+    context.organization.id,
+    activeAssignments.map((assignment) => assignment.truckId),
+    analyzedAt,
+  );
   const riskAnalyses = new Map(
     analyzeDeliveryRisksForOrganization({
       organizationId: context.organization.id,
-      analyzedAt: new Date(),
+      analyzedAt,
       deliveries: board.deliveries.map((delivery) => ({
         ...delivery,
-        load: { weightKg: delivery.load.weightKg },
+        load: {
+          weightKg: delivery.load.weightKg,
+          requiredVehicleType: delivery.load.requiredVehicleType,
+        },
       })),
       trucks: board.trucks.map((truck) => ({
         id: truck.id,
@@ -113,6 +124,7 @@ async function DispatchContent({ searchParams }: Props) {
         deactivatedAt: truck.deactivatedAt,
         capacityKg:
           truck.capacityKg === null ? null : Number(truck.capacityKg),
+        vehicleType: truck.vehicleType,
       })),
       drivers: board.drivers.map((driver) => ({
         id: driver.id,
@@ -122,6 +134,7 @@ async function DispatchContent({ searchParams }: Props) {
       })),
       assignments: riskAssignments,
       events: board.events,
+      vehicleMotionByTruckId: vehicleMotion ?? undefined,
     }).map(({ deliveryId, analysis }) => [deliveryId, analysis] as const),
   );
 

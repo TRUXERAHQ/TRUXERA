@@ -424,6 +424,9 @@ model Load {
   pickupWindowEnd   DateTime?
   cargoDescription  String?
   weightKg          Decimal?
+  // Dispatcher-entered vehicle requirement for assignment suitability
+  // checks. TRUXERA-owned planning data — never populated by providers.
+  requiredVehicleType TruckVehicleType?
   createdAt         temporal.CreatedAt
   updatedAt         temporal.UpdatedAt
 

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'8fadfe785867b2ac62a64226d2e0921397b2fe36f57ec423ab8a1f5bf51adc90'>;
+  StorageHashBase<'a3b91f286b64f5020674ec042fe7d8b397c06d7675c22207dd282b4b51753c05'>;
 export type ExecutionHash =
   ExecutionHashBase<'88e9ba4568130dcc0065c0410e0c0aabf45f8e847035acf8950b0a27e4e0aba2'>;
 export type ProfileHash =
@@ -459,6 +459,14 @@ type FieldTypeOverrides = {
           readonly input: 'RECEIVED' | 'PROCESSED' | 'FAILED' | 'IGNORED';
         };
       };
+      readonly Load: {
+        readonly requiredVehicleType: {
+          readonly output:
+            'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+          readonly input:
+            'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+        };
+      };
       readonly Membership: {
         readonly role: {
           readonly output: 'OWNER' | 'ADMIN' | 'DISPATCHER' | 'DRIVER' | 'VIEWER';
@@ -732,6 +740,14 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'RECEIVED' | 'PROCESSED' | 'FAILED' | 'IGNORED';
         readonly input: 'RECEIVED' | 'PROCESSED' | 'FAILED' | 'IGNORED';
+      };
+    };
+    readonly Load: {
+      readonly requiredVehicleType: {
+        readonly output:
+          'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
+        readonly input:
+          'TRACTOR' | 'BOX_TRUCK' | 'STRAIGHT_TRUCK' | 'VAN' | 'PICKUP' | 'OTHER' | 'UNKNOWN';
       };
     };
     readonly Membership: {
@@ -1082,6 +1098,7 @@ export namespace Models {
     pickupWindowEnd: FieldOutputTypes['public']['Load']['pickupWindowEnd'];
     pickupWindowStart: FieldOutputTypes['public']['Load']['pickupWindowStart'];
     reference: FieldOutputTypes['public']['Load']['reference'];
+    requiredVehicleType: FieldOutputTypes['public']['Load']['requiredVehicleType'];
     updatedAt: FieldOutputTypes['public']['Load']['updatedAt'];
     weightKg: FieldOutputTypes['public']['Load']['weightKg'];
     organization: public_Organization;
@@ -3217,6 +3234,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requiredVehicleType: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly updatedAt: {
@@ -6315,6 +6338,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly requiredVehicleType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -6355,6 +6382,7 @@ type ContractBase = Omit<
                 readonly pickupWindowEnd: { readonly column: 'pickupWindowEnd' };
                 readonly pickupWindowStart: { readonly column: 'pickupWindowStart' };
                 readonly reference: { readonly column: 'reference' };
+                readonly requiredVehicleType: { readonly column: 'requiredVehicleType' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly weightKg: { readonly column: 'weightKg' };
               };

@@ -9,6 +9,7 @@ import {
 } from "../operations-page-data";
 import { getDispatchBoardForOrganization } from "@/src/prisma/operations-data";
 import { getConnectedSignalsOverview } from "@/src/prisma/connected-signals";
+import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-data";
 import type { ConnectedRecordState } from "@/src/integrations/connected-signals";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
 import {
@@ -150,6 +151,12 @@ async function CommandCenterContent({ searchParams }: Props) {
   const activeAssignments = board.assignments.filter(
     (assignment) => assignment.endedAt === null,
   );
+  const vehicleMotion = await getVehicleMotionForOrganization(
+    context.userId,
+    organizationId,
+    activeAssignments.map((assignment) => assignment.truckId),
+    analyzedAt,
+  );
   const riskAssignments = board.assignments.flatMap((assignment) =>
     assignment.delivery
       ? [{
@@ -174,7 +181,10 @@ async function CommandCenterContent({ searchParams }: Props) {
     analyzedAt,
     deliveries: board.deliveries.map((delivery) => ({
       ...delivery,
-      load: { weightKg: delivery.load.weightKg },
+      load: {
+        weightKg: delivery.load.weightKg,
+        requiredVehicleType: delivery.load.requiredVehicleType,
+      },
     })),
     trucks: board.trucks.map((truck) => ({
       id: truck.id,
@@ -183,6 +193,7 @@ async function CommandCenterContent({ searchParams }: Props) {
       status: truck.status,
       deactivatedAt: truck.deactivatedAt,
       capacityKg: truck.capacityKg === null ? null : Number(truck.capacityKg),
+      vehicleType: truck.vehicleType,
     })),
     drivers: board.drivers.map((driver) => ({
       id: driver.id,
@@ -192,6 +203,7 @@ async function CommandCenterContent({ searchParams }: Props) {
     })),
     assignments: riskAssignments,
     events: board.events,
+    vehicleMotionByTruckId: vehicleMotion ?? undefined,
   }).map(({ deliveryId, analysis }) => ({
     organizationId,
     deliveryId,
@@ -489,6 +501,31 @@ async function CommandCenterContent({ searchParams }: Props) {
                         <span className="text-slate-500">Assignment state: </span>
                         {formatLabel(item.assignmentState)}
                         {!item.activeWork && " · terminal"}
+                      </p>
+                      <p>
+                        <span className="text-slate-500">Schedule: </span>
+                        ETA{" "}
+                        {item.eta
+                          ? dateLabel(item.eta, context.organization.timezone)
+                          : "not set"}
+                        {" · Window "}
+                        {item.deliveryWindowStart || item.deliveryWindowEnd
+                          ? `${
+                              item.deliveryWindowStart
+                                ? dateLabel(
+                                    item.deliveryWindowStart,
+                                    context.organization.timezone,
+                                  )
+                                : "open"
+                            } – ${
+                              item.deliveryWindowEnd
+                                ? dateLabel(
+                                    item.deliveryWindowEnd,
+                                    context.organization.timezone,
+                                  )
+                                : "open"
+                            }`
+                          : "not set"}
                       </p>
                     </div>
 

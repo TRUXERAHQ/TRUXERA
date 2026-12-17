@@ -3485,6 +3485,19 @@
                   "kind": "scalar"
                 }
               },
+              "requiredVehicleType": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "TruckVehicleType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -3549,6 +3562,9 @@
                 },
                 "reference": {
                   "column": "reference"
+                },
+                "requiredVehicleType": {
+                  "column": "requiredVehicleType"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -7760,6 +7776,13 @@
               ]
             },
             "Load": {
+              "checks": [
+                {
+                  "expression": "\"requiredVehicleType\" IN ('TRACTOR', 'BOX_TRUCK', 'STRAIGHT_TRUCK', 'VAN', 'PICKUP', 'OTHER', 'UNKNOWN')",
+                  "name": "Load_requiredVehicleType_check_604f2ffb",
+                  "prefix": "Load_requiredVehicleType_check"
+                }
+              ],
               "columns": {
                 "cargoDescription": {
                   "codecId": "pg/text@1",
@@ -7814,6 +7837,17 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "requiredVehicleType": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "TruckVehicleType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -9737,7 +9771,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8fadfe785867b2ac62a64226d2e0921397b2fe36f57ec423ab8a1f5bf51adc90"
+    "storageHash": "a3b91f286b64f5020674ec042fe7d8b397c06d7675c22207dd282b4b51753c05"
   },
   "execution": {
     "executionHash": "88e9ba4568130dcc0065c0410e0c0aabf45f8e847035acf8950b0a27e4e0aba2",

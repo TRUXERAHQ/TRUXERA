@@ -6,8 +6,10 @@ import {
   endDeliveryAssignment,
   reassignDelivery,
   saveDriver,
+  updateDeliverySchedule,
   updateLoadDetails,
   type AssignDeliveryRepository,
+  type DeliveryScheduleRepository,
   type EndAssignmentRepository,
   type LoadUpdateRepository,
   type OperationResult,
@@ -21,11 +23,16 @@ import {
 } from "@/src/fleet/delivery-lifecycle";
 import type { ReassignmentAssignment } from "@/src/fleet/reassignment-engine";
 import type {
+  DeliveryScheduleInput,
   DriverInput,
   LoadInput,
   LoadUpdateInput,
 } from "@/src/fleet/operations-validation";
 import { MAX_REQUIRED_DRIVE_MINUTES } from "@/src/fleet/operations-validation";
+import {
+  isTruckVehicleType,
+  type TruckVehicleType,
+} from "@/src/trucks/truck-type";
 import {
   authorizeFleetAccess,
   isUuid,
@@ -561,6 +568,98 @@ export async function updateDeliveryDriveTimeForUser(
   });
 }
 
+export async function updateDeliveryScheduleForUser(
+  userId: string,
+  organizationId: string,
+  deliveryId: string,
+  input: DeliveryScheduleInput,
+): Promise<OperationResult<{ id: string; loadId: string }>> {
+  const scheduleValues = [
+    input.eta,
+    input.deliveryWindowStart,
+    input.deliveryWindowEnd,
+  ];
+  if (
+    !isUuid(organizationId) ||
+    !isUuid(deliveryId) ||
+    scheduleValues.some((value) => value !== null && !(value instanceof Date))
+  ) {
+    return { ok: false, error: "Enter a valid delivery schedule." };
+  }
+  await connectDatabase();
+
+  return db.transaction(async (tx) => {
+    const denied = await authorizeWrite(tx, userId, organizationId);
+    if (denied) return denied;
+
+    const repository: DeliveryScheduleRepository = {
+      findDelivery: async (id) => {
+        const delivery = await tx.orm.public.Delivery.where({
+          id,
+          organizationId,
+        })
+          .forNoKeyUpdate()
+          .select("id", "organizationId", "loadId")
+          .first();
+        return delivery ?? null;
+      },
+      updateDeliverySchedule: async (id, schedule) => {
+        await tx.orm.public.Delivery.where({ id, organizationId }).update({
+          eta: schedule.eta,
+          deliveryWindowStart: schedule.deliveryWindowStart,
+          deliveryWindowEnd: schedule.deliveryWindowEnd,
+        });
+      },
+    };
+
+    return updateDeliverySchedule(
+      organizationId,
+      deliveryId,
+      input,
+      repository,
+    );
+  });
+}
+
+export async function updateLoadVehicleTypeForUser(
+  userId: string,
+  organizationId: string,
+  loadId: string,
+  requiredVehicleType: TruckVehicleType | null,
+): Promise<OperationResult<{ id: string }>> {
+  if (
+    !isUuid(organizationId) ||
+    !isUuid(loadId) ||
+    (requiredVehicleType !== null &&
+      (requiredVehicleType === "UNKNOWN" ||
+        !isTruckVehicleType(requiredVehicleType)))
+  ) {
+    return { ok: false, error: "Select a valid required vehicle type." };
+  }
+  await connectDatabase();
+
+  return db.transaction(async (tx) => {
+    const denied = await authorizeWrite(tx, userId, organizationId);
+    if (denied) return denied;
+
+    const load = await tx.orm.public.Load.where({
+      id: loadId,
+      organizationId,
+    })
+      .forNoKeyUpdate()
+      .select("id")
+      .first();
+    if (!load) {
+      return { ok: false, error: "This load could not be found." };
+    }
+
+    await tx.orm.public.Load.where({ id: loadId, organizationId }).update({
+      requiredVehicleType,
+    });
+    return { ok: true, value: { id: load.id } };
+  });
+}
+
 export async function getDispatchBoardForOrganization(
   userId: string,
   organizationId: string,
@@ -626,7 +725,7 @@ export async function assignDeliveryForUser(
           id: delivery.loadId,
           organizationId,
         })
-          .select("weightKg")
+          .select("weightKg", "requiredVehicleType")
           .first();
         if (!load) return null;
         return {
@@ -635,6 +734,7 @@ export async function assignDeliveryForUser(
           loadId: delivery.loadId,
           status: delivery.status,
           weightKg: load.weightKg === null ? null : Number(load.weightKg),
+          requiredVehicleType: load.requiredVehicleType,
         };
       },
       findTruck: async (id) => {
@@ -654,6 +754,7 @@ export async function assignDeliveryForUser(
               deactivatedAt: truck.deactivatedAt,
               capacityKg:
                 truck.capacityKg === null ? null : Number(truck.capacityKg),
+              vehicleType: truck.vehicleType,
             }
           : null;
       },
@@ -770,7 +871,7 @@ export async function reassignDeliveryForUser(
           id: delivery.loadId,
           organizationId,
         })
-          .select("weightKg")
+          .select("weightKg", "requiredVehicleType")
           .first();
         if (!load) return null;
         return {
@@ -779,6 +880,7 @@ export async function reassignDeliveryForUser(
           loadId: delivery.loadId,
           status: delivery.status,
           weightKg: load.weightKg === null ? null : Number(load.weightKg),
+          requiredVehicleType: load.requiredVehicleType,
         };
       },
       findActiveAssignmentForUpdate: async (id) => {
@@ -830,6 +932,7 @@ export async function reassignDeliveryForUser(
               deactivatedAt: truck.deactivatedAt,
               capacityKg:
                 truck.capacityKg === null ? null : Number(truck.capacityKg),
+              vehicleType: truck.vehicleType,
             }
           : null;
       },

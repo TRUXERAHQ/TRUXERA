@@ -8,6 +8,14 @@ import {
   inputClass,
   labelClass,
 } from "../ui";
+import {
+  formatTruckVehicleType,
+  truckVehicleTypes,
+} from "@/src/trucks/truck-type";
+
+const requiredVehicleTypeOptions = truckVehicleTypes.filter(
+  (type) => type !== "UNKNOWN",
+);
 
 type Props = { organizationId: string };
 
@@ -40,6 +48,21 @@ export default function LoadForm({ organizationId }: Props) {
         <div>
           <label htmlFor="load-weight" className={labelClass}>Load weight (kg)</label>
           <input id="load-weight" name="weightKg" type="number" min="0.001" max="1000000000" step="0.001" inputMode="decimal" className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="required-vehicle-type" className={labelClass}>Required vehicle type</label>
+          <select id="required-vehicle-type" name="requiredVehicleType" defaultValue="" className={inputClass}>
+            <option value="">No requirement</option>
+            {requiredVehicleTypeOptions.map((type) => (
+              <option key={type} value={type}>
+                {formatTruckVehicleType(type)}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-500">
+            Optional. This is used to evaluate whether the assigned vehicle
+            is suitable for this load.
+          </p>
         </div>
       </fieldset>
 

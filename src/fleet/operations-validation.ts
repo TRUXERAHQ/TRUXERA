@@ -1,3 +1,8 @@
+import {
+  truckVehicleTypes,
+  type TruckVehicleType,
+} from "../trucks/truck-type.ts";
+
 export const driverStatuses = [
   "AVAILABLE",
   "ON_DUTY",
@@ -31,12 +36,22 @@ export type LoadInput = {
   pickupAddress: string;
   cargoDescription: string | null;
   weightKg: string | null;
+  requiredVehicleType: TruckVehicleType | null;
   deliveries: DeliveryStopInput[];
 };
 
 export type LoadUpdateInput = {
   customerName: string;
   cargoDescription: string | null;
+};
+
+// Dispatcher-editable schedule fields for an existing delivery. All three
+// are optional and match the Create Load semantics; providers may also
+// write these columns through materialization.
+export type DeliveryScheduleInput = {
+  eta: Date | null;
+  deliveryWindowStart: Date | null;
+  deliveryWindowEnd: Date | null;
 };
 
 export type InputResult<T> =
@@ -208,6 +223,36 @@ export function parseDeliveryDriveTimeInput(
   return parseRequiredDriveMinutes(value);
 }
 
+// Dispatcher-entered vehicle requirement for assignment suitability.
+// TRUXERA-owned planning data; providers never populate it. UNKNOWN is
+// rejected as a requirement — it is an asset classification, not a
+// dispatchable requirement.
+const requiredVehicleTypeValues = truckVehicleTypes.filter(
+  (type) => type !== "UNKNOWN",
+);
+
+function parseRequiredVehicleType(
+  value: string,
+): InputResult<TruckVehicleType | null> {
+  const trimmed = value.trim();
+  if (!trimmed) return { input: null };
+  if (!requiredVehicleTypeValues.some((type) => type === trimmed)) {
+    return { error: "Select a valid required vehicle type." };
+  }
+  return { input: trimmed as TruckVehicleType };
+}
+
+export function parseLoadVehicleTypeInput(
+  formData: FormData,
+): InputResult<TruckVehicleType | null> {
+  const value = formData.get("requiredVehicleType");
+  if (value === null) return { input: null };
+  if (typeof value !== "string") {
+    return { error: "Select a valid required vehicle type." };
+  }
+  return parseRequiredVehicleType(value);
+}
+
 function repeatedOptionalDateTime(
   formData: FormData,
   name: string,
@@ -286,6 +331,17 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
     return {
       error: "Load weight must be greater than zero and no more than 1 billion kg.",
     };
+  }
+
+  const vehicleTypeValue = formData.get("requiredVehicleType");
+  if (vehicleTypeValue !== null && typeof vehicleTypeValue !== "string") {
+    return { error: "Select a valid required vehicle type." };
+  }
+  const requiredVehicleType = parseRequiredVehicleType(
+    typeof vehicleTypeValue === "string" ? vehicleTypeValue : "",
+  );
+  if ("error" in requiredVehicleType) {
+    return { error: requiredVehicleType.error };
   }
 
   const destinations = formData.getAll("stopDestinationAddress");
@@ -384,7 +440,62 @@ export function parseLoadInput(formData: FormData): InputResult<LoadInput> {
       pickupAddress: pickupAddress.input,
       cargoDescription: cargoDescription.input,
       weightKg: weight.input,
+      requiredVehicleType: requiredVehicleType.input,
       deliveries,
+    },
+  };
+}
+
+function optionalDateTime(
+  value: FormDataEntryValue | null,
+  label: string,
+): InputResult<Date | null> {
+  if (value === null) return { input: null };
+  if (typeof value !== "string") {
+    return { error: `Enter a valid ${label}.` };
+  }
+  const trimmed = value.trim();
+  if (!trimmed) return { input: null };
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) {
+    return { error: `Enter a valid ${label}.` };
+  }
+  return { input: parsed };
+}
+
+export function parseDeliveryScheduleInput(
+  formData: FormData,
+): InputResult<DeliveryScheduleInput> {
+  const eta = optionalDateTime(formData.get("eta"), "ETA");
+  if ("error" in eta) return { error: eta.error };
+
+  const windowStart = optionalDateTime(
+    formData.get("deliveryWindowStart"),
+    "delivery window start",
+  );
+  if ("error" in windowStart) return { error: windowStart.error };
+
+  const windowEnd = optionalDateTime(
+    formData.get("deliveryWindowEnd"),
+    "delivery window end",
+  );
+  if ("error" in windowEnd) return { error: windowEnd.error };
+
+  if (
+    windowStart.input &&
+    windowEnd.input &&
+    windowEnd.input.getTime() < windowStart.input.getTime()
+  ) {
+    return {
+      error: "Delivery window end must not be before its start.",
+    };
+  }
+
+  return {
+    input: {
+      eta: eta.input,
+      deliveryWindowStart: windowStart.input,
+      deliveryWindowEnd: windowEnd.input,
     },
   };
 }

@@ -8,6 +8,7 @@ import {
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
 import { getLoadDetailsForOrganization } from "@/src/prisma/operations-data";
 import { getDriverHosForOrganization } from "@/src/prisma/driver-hos-data";
+import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-data";
 import {
   evaluateHosDriveRisk,
   formatHosDurationMs,
@@ -15,6 +16,9 @@ import {
 } from "@/src/integrations/hos";
 import DeliveryStatusForm from "../delivery-status-form";
 import DriveTimeForm from "../drive-time-form";
+import ScheduleForm from "../schedule-form";
+import VehicleTypeForm from "../vehicle-type-form";
+import { formatTruckVehicleType } from "@/src/trucks/truck-type";
 import {
   DeliveryChain,
   RecoveryImpactPanel,
@@ -169,13 +173,31 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
       });
     }
   }
+  const analyzedAt = new Date();
+  const assignedTruckIds = [
+    ...new Set(
+      details.assignments
+        .filter((assignment) => assignment.endedAt === null)
+        .map((assignment) => assignment.truckId),
+    ),
+  ];
+  const vehicleMotion = await getVehicleMotionForOrganization(
+    context.userId,
+    context.organization.id,
+    assignedTruckIds,
+    analyzedAt,
+  );
+
   const riskAnalyses = new Map(
     analyzeDeliveryRisksForOrganization({
       organizationId: context.organization.id,
-      analyzedAt: new Date(),
+      analyzedAt,
       deliveries: details.deliveries.map((delivery) => ({
         ...delivery,
-        load: { weightKg: details.load.weightKg },
+        load: {
+          weightKg: details.load.weightKg,
+          requiredVehicleType: details.load.requiredVehicleType,
+        },
       })),
       trucks: details.organizationTrucks.map((truck) => ({
         id: truck.id,
@@ -185,6 +207,7 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
         deactivatedAt: truck.deactivatedAt,
         capacityKg:
           truck.capacityKg === null ? null : Number(truck.capacityKg),
+        vehicleType: truck.vehicleType,
       })),
       drivers: details.organizationDrivers.map((driver) => ({
         id: driver.id,
@@ -194,6 +217,7 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
       })),
       assignments: [...riskAssignmentsById.values()],
       events: details.events,
+      vehicleMotionByTruckId: vehicleMotion ?? undefined,
     }).map(({ deliveryId, analysis }) => [deliveryId, analysis] as const),
   );
   const riskLevelByDeliveryId = new Map(
@@ -246,7 +270,9 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
         {(context.created ||
           context.updated ||
           context.statusUpdated ||
-          context.driveTimeUpdated) && (
+          context.driveTimeUpdated ||
+          context.scheduleUpdated ||
+          context.vehicleTypeUpdated) && (
           <div className="mt-5">
             <Notice tone="success">
               {context.created
@@ -255,7 +281,11 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                   ? "Delivery status updated and recorded in event history."
                   : context.driveTimeUpdated
                     ? "Required driving time updated."
-                    : "Load details updated."}
+                    : context.scheduleUpdated
+                      ? "Delivery schedule updated."
+                      : context.vehicleTypeUpdated
+                      ? "Required vehicle type updated."
+                      : "Load details updated."}
             </Notice>
           </div>
         )}
@@ -303,6 +333,14 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                   : `${Number(details.load.weightKg).toLocaleString()} kg`}
               </dd>
             </div>
+            <div>
+              <dt className={labelClass}>Required vehicle type</dt>
+              <dd className="mt-1 text-sm font-medium text-slate-800">
+                {details.load.requiredVehicleType === null
+                  ? "No requirement"
+                  : formatTruckVehicleType(details.load.requiredVehicleType)}
+              </dd>
+            </div>
             <div className="sm:col-span-2">
               <dt className={labelClass}>Cargo</dt>
               <dd className="mt-1 break-words text-sm font-medium text-slate-800">
@@ -310,6 +348,13 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
               </dd>
             </div>
           </dl>
+          {context.canManage && (
+            <VehicleTypeForm
+              organizationId={context.organization.id}
+              loadId={details.load.id}
+              currentVehicleType={details.load.requiredVehicleType}
+            />
+          )}
         </section>
 
         <DeliveryChain nodes={chainNodes} />
@@ -394,6 +439,33 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                                 dateStyle: "medium",
                                 timeZone: context.organization.timezone,
                               }).format(delivery.eta)
+                            : "Not set"}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Window:{" "}
+                          {delivery.deliveryWindowStart ||
+                          delivery.deliveryWindowEnd
+                            ? `${
+                                delivery.deliveryWindowStart
+                                  ? new Intl.DateTimeFormat("en-US", {
+                                      dateStyle: "medium",
+                                      timeStyle: "short",
+                                      timeZone:
+                                        context.organization.timezone,
+                                    }).format(
+                                      delivery.deliveryWindowStart,
+                                    )
+                                  : "open"
+                              } – ${
+                                delivery.deliveryWindowEnd
+                                  ? new Intl.DateTimeFormat("en-US", {
+                                      dateStyle: "medium",
+                                      timeStyle: "short",
+                                      timeZone:
+                                        context.organization.timezone,
+                                    }).format(delivery.deliveryWindowEnd)
+                                  : "open"
+                              }`
                             : "Not set"}
                         </p>
                         <p className="mt-1 text-xs text-slate-500">
@@ -615,6 +687,18 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                         </>
                       );
                     })()}
+
+                    {context.canManage && (
+                      <ScheduleForm
+                        organizationId={context.organization.id}
+                        deliveryId={delivery.id}
+                        loadId={details.load.id}
+                        timezone={context.organization.timezone}
+                        eta={delivery.eta}
+                        deliveryWindowStart={delivery.deliveryWindowStart}
+                        deliveryWindowEnd={delivery.deliveryWindowEnd}
+                      />
+                    )}
 
                     {context.canManage && (
                       <DriveTimeForm

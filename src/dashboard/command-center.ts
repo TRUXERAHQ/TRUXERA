@@ -84,6 +84,8 @@ export type CommandCenterDelivery = {
   status: DeliveryStatus;
   riskLevel: OperationalRiskLevel;
   eta: Date | null;
+  deliveryWindowStart: Date | null;
+  deliveryWindowEnd: Date | null;
   destinationAddress: string;
   load: {
     organizationId: string;
@@ -133,6 +135,9 @@ export type CommandCenterItem = {
   destinationAddress: string;
   status: DeliveryStatus;
   activeWork: boolean;
+  eta: Date | null;
+  deliveryWindowStart: Date | null;
+  deliveryWindowEnd: Date | null;
   risk: DeliveryRiskAnalysis;
   assignment: {
     id: string;
@@ -341,6 +346,9 @@ export function buildCommandCenter(input: {
       destinationAddress: delivery.destinationAddress,
       status: delivery.status,
       activeWork,
+      eta: delivery.eta,
+      deliveryWindowStart: delivery.deliveryWindowStart,
+      deliveryWindowEnd: delivery.deliveryWindowEnd,
       risk,
       assignment: assignment
         ? {

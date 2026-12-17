@@ -45,6 +45,7 @@ export const LOAD_FIELD_OWNERSHIP = {
   pickupWindowEnd: "SHARED_REFRESHED",
   cargoDescription: "TRUXERA_OWNED",
   weightKg: "TRUXERA_OWNED",
+  requiredVehicleType: "TRUXERA_OWNED",
 } as const satisfies Record<string, FieldOwnership>;
 
 export const DELIVERY_FIELD_OWNERSHIP = {

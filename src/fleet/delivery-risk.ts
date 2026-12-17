@@ -1,5 +1,11 @@
 import type { DeliveryStatus } from "./delivery-lifecycle";
 import {
+  evaluateExtendedStop,
+  MIN_STATIONARY_EVIDENCE_MINUTES,
+  type ExtendedStopNotAssessedReason,
+  type VehicleMotionRead,
+} from "./vehicle-motion.ts";
+import {
   explainReassignmentRecommendations,
   getReassignmentRecommendations,
   getResourceAssignmentConflicts,
@@ -35,7 +41,12 @@ export type DeliveryRiskInput = {
     status: DeliveryStatus;
     riskLevel: OperationalRiskLevel;
     eta: Date | null;
+    // Optional: undefined means the caller did not supply window data and
+    // the ETA/window assessment is skipped entirely.
+    deliveryWindowStart?: Date | null;
+    deliveryWindowEnd?: Date | null;
     weightKg: number | string | null;
+    requiredVehicleType: string | null;
   };
   currentAssignment: DeliveryRiskAssignment | null;
   assignmentHistory: Array<{
@@ -46,6 +57,10 @@ export type DeliveryRiskInput = {
   drivers: ReassignmentDriver[];
   activeAssignments: ReassignmentAssignment[];
   events: DeliveryRiskEvent[] | null;
+  // Optional resolved vehicle motion for the currently assigned truck.
+  // undefined = caller did not assess telematics; null = assessed but no
+  // usable vehicle data exists for this delivery.
+  vehicleMotion?: VehicleMotionRead | null;
 };
 
 export type DeliveryRiskRecord = {
@@ -55,7 +70,12 @@ export type DeliveryRiskRecord = {
   status: DeliveryStatus;
   riskLevel: OperationalRiskLevel;
   eta: Date | null;
-  load: { weightKg: number | string | null };
+  deliveryWindowStart?: Date | null;
+  deliveryWindowEnd?: Date | null;
+  load: {
+    weightKg: number | string | null;
+    requiredVehicleType: string | null;
+  };
 };
 
 export type DeliveryRiskAssignmentRecord = Omit<
@@ -121,6 +141,7 @@ export function analyzeDeliveryRisksForOrganization(input: {
   drivers: ReassignmentDriver[];
   assignments: DeliveryRiskAssignmentRecord[];
   events: DeliveryRiskEventRecord[];
+  vehicleMotionByTruckId?: Record<string, VehicleMotionRead>;
 }) {
   const organizationTrucks = input.trucks.filter(
     (truck) => truck.organizationId === input.organizationId,
@@ -180,7 +201,10 @@ export function analyzeDeliveryRisksForOrganization(input: {
             status: delivery.status,
             riskLevel: delivery.riskLevel,
             eta: delivery.eta,
+            deliveryWindowStart: delivery.deliveryWindowStart,
+            deliveryWindowEnd: delivery.deliveryWindowEnd,
             weightKg: delivery.load.weightKg,
+            requiredVehicleType: delivery.load.requiredVehicleType,
           },
           currentAssignment,
           assignmentHistory: deliveryAssignments
@@ -192,6 +216,13 @@ export function analyzeDeliveryRisksForOrganization(input: {
           events: organizationEvents
             .filter((event) => event.deliveryId === delivery.id)
             .map(({ type, toStatus, note }) => ({ type, toStatus, note })),
+          vehicleMotion:
+            input.vehicleMotionByTruckId === undefined
+              ? undefined
+              : currentAssignment
+                ? (input.vehicleMotionByTruckId[currentAssignment.truckId] ??
+                  null)
+                : null,
         }),
       };
     });
@@ -233,6 +264,29 @@ const terminalDeliveryStatuses = new Set<DeliveryStatus>([
   "CANCELLED",
 ]);
 
+// ETA/delivery-window assessment thresholds. Deterministic and documented:
+// a projected ETA beyond the window end is at least MEDIUM; lateness of
+// two hours or more is HIGH. A remaining buffer under 30 minutes is
+// flagged MEDIUM because the window is nearly threatened.
+const ETA_WINDOW_HIGH_LATENESS_MINUTES = 120;
+const WINDOW_BUFFER_WARNING_MINUTES = 30;
+
+const extendedStopLimitationText: Record<
+  ExtendedStopNotAssessedReason,
+  string
+> = {
+  NO_TELEMATICS: "No vehicle telematics data is available; extended-stop risk is not assessed.",
+  NO_LOCATION_DATA:
+    "No vehicle location signal has been received; extended-stop risk is not assessed.",
+  STALE_DATA:
+    "Vehicle location data is stale; extended-stop risk is not assessed.",
+  CONFLICTING_DATA:
+    "Vehicle location sources conflict; extended-stop risk is not assessed.",
+  INSUFFICIENT_LOCATION_DETAIL:
+    "Vehicle location reports no usable speed; extended-stop risk is not assessed.",
+  NOT_APPLICABLE_STATUS: "",
+};
+
 function numericValue(value: number | string | null) {
   if (value === null || (typeof value === "string" && value.trim() === "")) {
     return null;
@@ -271,6 +325,7 @@ function getReassignmentAssessment(input: DeliveryRiskInput) {
       organizationId: input.delivery.organizationId,
       loadId: input.delivery.loadId,
       weightKg: input.delivery.weightKg,
+      requiredVehicleType: input.delivery.requiredVehicleType,
     },
     currentAssignment: {
       id: assignment.id,
@@ -383,6 +438,29 @@ export function analyzeDeliveryRisk(
       }
     }
 
+    const requiredVehicleType = input.delivery.requiredVehicleType;
+    if (requiredVehicleType) {
+      const assignedVehicleType = assignment.truck.vehicleType;
+      evidence.push(`Required vehicle type: ${requiredVehicleType}.`);
+      if (assignedVehicleType === null || assignedVehicleType === "UNKNOWN") {
+        hasBlockingUnknown = true;
+        limitations.push(
+          "A required vehicle type is set but the assigned truck's vehicle type is unknown; vehicle-type fit cannot be verified.",
+        );
+      } else if (assignedVehicleType !== requiredVehicleType) {
+        evidence.push(
+          `Assigned truck vehicle type: ${assignedVehicleType}.`,
+        );
+        highSignals.push(
+          `The assigned truck type (${assignedVehicleType}) does not match the required vehicle type (${requiredVehicleType}).`,
+        );
+      } else {
+        evidence.push(
+          `Assigned truck vehicle type matches the required type (${requiredVehicleType}).`,
+        );
+      }
+    }
+
     const conflicts = getResourceAssignmentConflicts(
       input.activeAssignments,
       input.delivery.loadId,
@@ -400,15 +478,128 @@ export function analyzeDeliveryRisk(
     }
   }
 
+  const deliveryActive = !terminalDeliveryStatuses.has(input.delivery.status);
+  const deliveryWindowStart = input.delivery.deliveryWindowStart;
+  const deliveryWindowEnd = input.delivery.deliveryWindowEnd;
+  // True when the ETA/window or extended-stop assessment contributed a
+  // signal — used to pick an honest recovery action for schedule-driven
+  // risks that have no reassignment recommendation.
+  let scheduleSignal = false;
+
   if (input.delivery.eta === null) {
     limitations.push("No stored ETA is available; ETA-based delay is not assessed.");
+    if (
+      deliveryActive &&
+      deliveryWindowEnd !== undefined &&
+      deliveryWindowEnd !== null &&
+      input.analyzedAt.getTime() > deliveryWindowEnd.getTime()
+    ) {
+      mediumSignals.push(
+        "The delivery window end has passed and no ETA is recorded to assess lateness.",
+      );
+      scheduleSignal = true;
+    }
   } else {
     evidence.push(`Stored ETA: ${input.delivery.eta.toISOString()}.`);
     if (
-      !terminalDeliveryStatuses.has(input.delivery.status) &&
+      deliveryActive &&
       input.analyzedAt.getTime() > input.delivery.eta.getTime()
     ) {
       highSignals.push("The stored delivery ETA has passed while the delivery remains incomplete.");
+    }
+    if (deliveryActive && deliveryWindowEnd !== undefined) {
+      if (deliveryWindowStart !== undefined && deliveryWindowStart !== null) {
+        evidence.push(
+          `Delivery window: ${deliveryWindowStart.toISOString()} to ${deliveryWindowEnd === null ? "open" : deliveryWindowEnd.toISOString()}.`,
+        );
+      } else if (deliveryWindowEnd !== null) {
+        evidence.push(
+          `Delivery window end: ${deliveryWindowEnd.toISOString()}.`,
+        );
+      }
+      if (deliveryWindowEnd !== null) {
+        const lateMinutes = Math.round(
+          (input.delivery.eta.getTime() - deliveryWindowEnd.getTime()) / 60000,
+        );
+        if (lateMinutes > 0) {
+          evidence.push(
+            `Projected ETA is ${lateMinutes} min beyond the delivery window end.`,
+          );
+          scheduleSignal = true;
+          if (lateMinutes >= ETA_WINDOW_HIGH_LATENESS_MINUTES) {
+            highSignals.push(
+              `Projected ETA exceeds the delivery window end by ${lateMinutes} minutes; the delivery window is at risk.`,
+            );
+          } else {
+            mediumSignals.push(
+              `Projected ETA is ${lateMinutes} minutes later than the delivery window end; the delivery window may be at risk.`,
+            );
+          }
+        } else {
+          const bufferMinutes = Math.round(
+            (deliveryWindowEnd.getTime() - input.delivery.eta.getTime()) /
+              60000,
+          );
+          evidence.push(
+            `Projected ETA leaves ${bufferMinutes} min before the delivery window end.`,
+          );
+          if (bufferMinutes < WINDOW_BUFFER_WARNING_MINUTES) {
+            mediumSignals.push(
+              `Less than ${WINDOW_BUFFER_WARNING_MINUTES} minutes of delivery-window buffer remains; the window may be at risk.`,
+            );
+            scheduleSignal = true;
+          }
+        }
+      } else {
+        limitations.push(
+          "No delivery window end is recorded; ETA timing is assessed only against the stored ETA.",
+        );
+      }
+    }
+  }
+
+  if (input.vehicleMotion !== undefined) {
+    const stop = evaluateExtendedStop({
+      delivery: {
+        status: input.delivery.status,
+        eta: input.delivery.eta,
+        deliveryWindowEnd: deliveryWindowEnd ?? null,
+      },
+      motion: input.vehicleMotion,
+      now: input.analyzedAt,
+    });
+    if (stop.state === "EXTENDED") {
+      scheduleSignal = true;
+      evidence.push(
+        `Vehicle stationary for ~${stop.stationaryMinutes} min as of ${stop.lastObservedAt} (${stop.providerKey}).`,
+      );
+      if (
+        deliveryWindowEnd !== undefined &&
+        deliveryWindowEnd !== null &&
+        input.analyzedAt.getTime() > deliveryWindowEnd.getTime()
+      ) {
+        highSignals.push(
+          "The vehicle has remained stopped beyond the delivery window end; the delivery is at high risk.",
+        );
+      } else {
+        mediumSignals.push(
+          "The vehicle has remained stopped longer than the extended-stop threshold during active delivery; the delivery ETA may deteriorate.",
+        );
+      }
+    } else if (
+      stop.state === "WITHIN_EXPECTATION" &&
+      stop.stationaryMinutes !== null &&
+      stop.stationaryMinutes >= MIN_STATIONARY_EVIDENCE_MINUTES
+    ) {
+      evidence.push(
+        `Vehicle stationary for ~${stop.stationaryMinutes} min (within the extended-stop threshold).`,
+      );
+    } else if (
+      stop.state === "NOT_ASSESSED" &&
+      stop.reason !== null &&
+      stop.reason !== "NOT_APPLICABLE_STATUS"
+    ) {
+      limitations.push(extendedStopLimitationText[stop.reason]);
     }
   }
 
@@ -480,6 +671,10 @@ export function analyzeDeliveryRisk(
     riskLevel === "HIGH" &&
     input.delivery.status !== "DELIVERED" &&
     input.delivery.status !== "CANCELLED";
+  const actionRelevant =
+    input.delivery.status !== "DELIVERED" &&
+    input.delivery.status !== "CANCELLED" &&
+    (interventionRequired || (riskLevel === "MEDIUM" && scheduleSignal));
   return {
     status: riskLevel === null ? "INSUFFICIENT_DATA" : "ASSESSED",
     riskLevel,
@@ -489,12 +684,14 @@ export function analyzeDeliveryRisk(
     limitations,
     intervention: {
       required: interventionRequired,
-      action: interventionRequired
+      action: actionRelevant
         ? recommended
           ? "Review reassignment"
-          : assignment
-            ? "Review current assignment"
-            : "Review delivery status and assignment"
+          : scheduleSignal
+            ? "Review ETA and delivery window"
+            : assignment
+              ? "Review current assignment"
+              : "Review delivery status and assignment"
         : null,
       eligibleReassignmentCount: reassignment?.eligibleCount ?? 0,
       insufficientReassignmentDataCount:
