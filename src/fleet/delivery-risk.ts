@@ -388,6 +388,11 @@ export function analyzeDeliveryRisk(
 
   const active = activeDeliveryStatuses.has(input.delivery.status);
   const assignment = input.currentAssignment;
+  // Every high signal raised between this point and the end of the
+  // assignment block is assignment-domain (missing/mismatched assignment,
+  // unavailable truck or driver, capacity, vehicle type, conflicts). Used
+  // to keep a simultaneous schedule signal from stealing the action label.
+  const assignmentSignalBaseline = highSignals.length;
   if (assignment && assignment.deliveryId !== input.delivery.id) {
     highSignals.push("The active assignment points to a different delivery.");
   }
@@ -477,6 +482,7 @@ export function analyzeDeliveryRisk(
       evidence.push("No conflicting active assignments on other loads were found.");
     }
   }
+  const assignmentDrivenHigh = highSignals.length > assignmentSignalBaseline;
 
   const deliveryActive = !terminalDeliveryStatuses.has(input.delivery.status);
   const deliveryWindowStart = input.delivery.deliveryWindowStart;
@@ -687,7 +693,7 @@ export function analyzeDeliveryRisk(
       action: actionRelevant
         ? recommended
           ? "Review reassignment"
-          : scheduleSignal
+          : scheduleSignal && !assignmentDrivenHigh
             ? "Review ETA and delivery window"
             : assignment
               ? "Review current assignment"

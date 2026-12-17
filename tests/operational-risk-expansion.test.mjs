@@ -427,3 +427,104 @@ test("vehicle motion with no signal data adds an honest limitation", () => {
     result.limitations.some((item) => item.includes("extended-stop risk is not assessed")),
   );
 });
+
+// ---------- intervention.action signal priority ----------
+
+test("assignment-driven HIGH keeps assignment action when a schedule signal is also present", () => {
+  const result = analyzeDeliveryRisk(
+    riskInput({
+      delivery: {
+        weightKg: 15000,
+        deliveryWindowEnd: new Date("2026-11-12T14:00:00.000Z"),
+      },
+    }),
+  );
+  assert.equal(result.riskLevel, "HIGH");
+  assert.ok(
+    result.reasons.some((reason) => reason.includes("capacity is insufficient")),
+  );
+  assert.ok(
+    result.reasons.some((reason) => reason.includes("delivery window")),
+  );
+  assert.equal(result.intervention.action, "Review current assignment");
+});
+
+test("schedule-driven HIGH without assignment signals keeps the ETA/window action", () => {
+  const result = analyzeDeliveryRisk(
+    riskInput({
+      delivery: {
+        deliveryWindowEnd: new Date("2026-11-12T12:30:00.000Z"),
+      },
+    }),
+  );
+  assert.equal(result.riskLevel, "HIGH");
+  assert.equal(result.intervention.action, "Review ETA and delivery window");
+});
+
+test("an eligible reassignment recommendation keeps Review reassignment over schedule signals", () => {
+  const truck = {
+    id: "truck-1",
+    organizationId: "org-a",
+    unitNumber: "TR-1",
+    status: "OUT_OF_SERVICE",
+    deactivatedAt: null,
+    capacityKg: 10000,
+    vehicleType: null,
+  };
+  const driver = {
+    id: "driver-1",
+    organizationId: "org-a",
+    name: "Driver One",
+    status: "AVAILABLE",
+  };
+  const replacementTruck = {
+    id: "truck-2",
+    organizationId: "org-a",
+    unitNumber: "TR-2",
+    status: "AVAILABLE",
+    deactivatedAt: null,
+    capacityKg: 12000,
+    vehicleType: null,
+  };
+  const replacementDriver = {
+    id: "driver-2",
+    organizationId: "org-a",
+    name: "Driver Two",
+    status: "AVAILABLE",
+  };
+  const result = analyzeDeliveryRisk(
+    riskInput({
+      truck: { status: "OUT_OF_SERVICE" },
+      delivery: {
+        deliveryWindowEnd: new Date("2026-11-12T14:00:00.000Z"),
+      },
+      input: {
+        trucks: [truck, replacementTruck],
+        drivers: [driver, replacementDriver],
+        activeAssignments: [
+          {
+            id: "assignment-1",
+            deliveryId: "delivery-1",
+            loadId: "load-1",
+            truckId: truck.id,
+            driverId: driver.id,
+            endedAt: null,
+          },
+        ],
+      },
+    }),
+  );
+  assert.equal(result.riskLevel, "HIGH");
+  assert.equal(result.intervention.action, "Review reassignment");
+  assert.equal(result.intervention.recommended.truckUnitNumber, "TR-2");
+});
+
+test("MEDIUM stored-risk-only behavior is unchanged with no intervention action", () => {
+  const result = analyzeDeliveryRisk(
+    riskInput({
+      delivery: { riskLevel: "MEDIUM" },
+    }),
+  );
+  assert.equal(result.riskLevel, "MEDIUM");
+  assert.equal(result.intervention.action, null);
+});
