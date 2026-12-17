@@ -428,8 +428,10 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                           <Badge tone={statusTone(delivery.status)}>
                             {formatLabel(delivery.status)}
                           </Badge>
-                          <Badge tone={riskTone(delivery.riskLevel)}>
-                            {formatLabel(delivery.riskLevel)} risk
+                          <Badge tone={riskTone(risk?.riskLevel ?? null)}>
+                            {risk?.riskLevel
+                              ? `${formatLabel(risk.riskLevel)} risk`
+                              : "Risk not assessed"}
                           </Badge>
                         </div>
                         <p className="mt-2 text-xs text-slate-500">
@@ -541,7 +543,7 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                               Deterministic risk analysis
                             </h3>
                             <p className="mt-1 text-xs text-slate-600">
-                              Risk {risk.riskLevel ? formatLabel(risk.riskLevel) : "insufficient data"} · Stored risk {formatLabel(risk.storedRiskLevel)}
+                              Risk {risk.riskLevel ? formatLabel(risk.riskLevel) : "insufficient data"}
                             </p>
                           </div>
                           {risk.intervention.action && (

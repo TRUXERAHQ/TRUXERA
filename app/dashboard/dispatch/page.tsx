@@ -237,7 +237,7 @@ async function DispatchContent({ searchParams }: Props) {
                     </Badge>
                   </div>
                   <p className="mt-1 break-words text-sm text-slate-500">{delivery.load.customerName} · {delivery.destinationAddress}</p>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">Stored risk {formatLabel(delivery.riskLevel)} · ETA {delivery.eta ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: context.organization.timezone }).format(delivery.eta) : "not set"} · Load weight {delivery.load.weightKg === null ? "not recorded" : `${Number(delivery.load.weightKg).toLocaleString()} kg`}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">ETA {delivery.eta ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: context.organization.timezone }).format(delivery.eta) : "not set"} · Load weight {delivery.load.weightKg === null ? "not recorded" : `${Number(delivery.load.weightKg).toLocaleString()} kg`}</p>
                   {risk && (
                     <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                       <p className="text-sm leading-6 font-semibold text-slate-700">
