@@ -520,6 +520,18 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                       </div>
                     </div>
 
+                    {context.canManage && (
+                      <ScheduleForm
+                        organizationId={context.organization.id}
+                        deliveryId={delivery.id}
+                        loadId={details.load.id}
+                        timezone={context.organization.timezone}
+                        eta={delivery.eta}
+                        deliveryWindowStart={delivery.deliveryWindowStart}
+                        deliveryWindowEnd={delivery.deliveryWindowEnd}
+                      />
+                    )}
+
                     {risk && (
                       <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -687,18 +699,6 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                         </>
                       );
                     })()}
-
-                    {context.canManage && (
-                      <ScheduleForm
-                        organizationId={context.organization.id}
-                        deliveryId={delivery.id}
-                        loadId={details.load.id}
-                        timezone={context.organization.timezone}
-                        eta={delivery.eta}
-                        deliveryWindowStart={delivery.deliveryWindowStart}
-                        deliveryWindowEnd={delivery.deliveryWindowEnd}
-                      />
-                    )}
 
                     {context.canManage && (
                       <DriveTimeForm
