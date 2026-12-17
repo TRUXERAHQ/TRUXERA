@@ -101,7 +101,7 @@ export function getResourceAssignmentConflicts(
 export function assessReassignmentCandidate(
   organizationId: string,
   delivery: ReassignmentDelivery,
-  currentAssignment: CurrentAssignmentResources,
+  currentAssignment: CurrentAssignmentResources | null,
   truck: ReassignmentTruck,
   driver: ReassignmentDriver,
   activeAssignments: ReassignmentAssignment[],
@@ -119,8 +119,9 @@ export function assessReassignmentCandidate(
     };
   }
   if (
-    truck.id === currentAssignment.truckId ||
-    driver.id === currentAssignment.driverId
+    currentAssignment !== null &&
+    (truck.id === currentAssignment.truckId ||
+      driver.id === currentAssignment.driverId)
   ) {
     return {
       status: "INELIGIBLE",
@@ -148,7 +149,9 @@ export function assessReassignmentCandidate(
 
   const conflicts = getResourceAssignmentConflicts(
     activeAssignments.filter(
-      (assignment) => assignment.id !== currentAssignment.id,
+      (assignment) =>
+        currentAssignment === null ||
+        assignment.id !== currentAssignment.id,
     ),
     delivery.loadId,
     truck.id,
@@ -207,7 +210,8 @@ export function assessReassignmentCandidate(
   const sameLoadAssignmentCount = activeAssignments.filter(
     (assignment) =>
       assignment.endedAt === null &&
-      assignment.id !== currentAssignment.id &&
+      (currentAssignment === null ||
+        assignment.id !== currentAssignment.id) &&
       assignment.loadId === delivery.loadId &&
       (assignment.truckId === truck.id || assignment.driverId === driver.id),
   ).length;
@@ -261,7 +265,7 @@ function compareCandidates(
 export function getReassignmentRecommendations(input: {
   organizationId: string;
   delivery: ReassignmentDelivery;
-  currentAssignment: CurrentAssignmentResources;
+  currentAssignment: CurrentAssignmentResources | null;
   trucks: ReassignmentTruck[];
   drivers: ReassignmentDriver[];
   activeAssignments: ReassignmentAssignment[];

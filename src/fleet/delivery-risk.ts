@@ -311,9 +311,8 @@ function hasReassignmentHistory(input: DeliveryRiskInput) {
 function getReassignmentAssessment(input: DeliveryRiskInput) {
   const assignment = input.currentAssignment;
   if (
-    !assignment ||
     !activeDeliveryStatuses.has(input.delivery.status) ||
-    assignment.deliveryId !== input.delivery.id
+    (assignment !== null && assignment.deliveryId !== input.delivery.id)
   ) {
     return null;
   }
@@ -327,11 +326,13 @@ function getReassignmentAssessment(input: DeliveryRiskInput) {
       weightKg: input.delivery.weightKg,
       requiredVehicleType: input.delivery.requiredVehicleType,
     },
-    currentAssignment: {
-      id: assignment.id,
-      truckId: assignment.truckId,
-      driverId: assignment.driverId,
-    },
+    currentAssignment: assignment
+      ? {
+          id: assignment.id,
+          truckId: assignment.truckId,
+          driverId: assignment.driverId,
+        }
+      : null,
     trucks: input.trucks,
     drivers: input.drivers,
     activeAssignments: input.activeAssignments,
@@ -692,7 +693,9 @@ export function analyzeDeliveryRisk(
       required: interventionRequired,
       action: actionRelevant
         ? recommended
-          ? "Review reassignment"
+          ? assignment
+            ? "Review reassignment"
+            : "Review assignment options"
           : scheduleSignal && !assignmentDrivenHigh
             ? "Review ETA and delivery window"
             : assignment

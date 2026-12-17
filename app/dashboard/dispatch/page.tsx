@@ -388,6 +388,43 @@ async function DispatchContent({ searchParams }: Props) {
                 <div className="self-start rounded-lg border border-slate-200 bg-slate-50 p-4">
                   {context.canManage && canAssign ? (
                     <div>
+                      {risk?.intervention.recommendation && (
+                        <div className="mb-3 rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
+                          <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600">
+                            TRUXERA recommendation
+                          </p>
+                          <p className="mt-1 text-sm font-medium text-indigo-950">
+                            {risk.intervention.recommendation.truckUnitNumber}{" "}
+                            · {risk.intervention.recommendation.driverName}
+                          </p>
+                          <p className="mt-1 text-sm leading-6 text-indigo-800">
+                            Capacity fit:{" "}
+                            {risk.intervention.recommendation
+                              .capacityUtilizationPercent}
+                            %
+                          </p>
+                          <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs leading-6 text-indigo-800">
+                            {risk.intervention.recommendation.reasons.map(
+                              (reason) => (
+                                <li key={reason}>{reason}</li>
+                              ),
+                            )}
+                          </ul>
+                          {risk.intervention.recommendation.alternatives
+                            .length > 0 && (
+                            <p className="mt-2 text-xs leading-6 text-indigo-800">
+                              {risk.intervention.recommendation.alternatives
+                                .length}{" "}
+                              other eligible combination
+                              {risk.intervention.recommendation.alternatives
+                                .length === 1
+                                ? ""
+                                : "s"}
+                              .
+                            </p>
+                          )}
+                        </div>
+                      )}
                       <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         New assignment
                       </p>

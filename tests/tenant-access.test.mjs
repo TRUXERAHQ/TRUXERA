@@ -4811,3 +4811,233 @@ test("organization onboarding does not provision any billing state", async () =>
   assert.equal(retry.id, organization.id);
   assert.equal(users.size, 1);
 });
+
+// ---------- B1: assignment options for unassigned active deliveries ----------
+
+function unassignedRiskInput(overrides = {}) {
+  return makeDeliveryRiskInput({
+    input: { currentAssignment: null, activeAssignments: [] },
+    ...overrides,
+  });
+}
+
+test("unassigned active delivery gets ranked assignment options and a distinct action", () => {
+  const result = analyzeDeliveryRisk(unassignedRiskInput());
+  assert.equal(result.riskLevel, "HIGH");
+  assert.ok(
+    result.reasons.some((reason) => reason.includes("no current truck and driver assignment")),
+  );
+  assert.equal(result.intervention.recommended.truckUnitNumber, "TR-2");
+  // With no current assignment nothing is excluded: both drivers pair with
+  // TR-2, and "Current Driver" wins the deterministic name tiebreak.
+  assert.equal(result.intervention.recommended.driverName, "Current Driver");
+  assert.equal(result.intervention.action, "Review assignment options");
+  assert.equal(result.intervention.eligibleReassignmentCount, 2);
+});
+
+test("unassigned candidate ranking is deterministic and matches assigned-path ordering", () => {
+  const truckA = {
+    id: "truck-a",
+    organizationId: "org-a",
+    unitNumber: "TR-A",
+    status: "AVAILABLE",
+    deactivatedAt: null,
+    capacityKg: 20000,
+    vehicleType: null,
+  };
+  const truckB = {
+    id: "truck-b",
+    organizationId: "org-a",
+    unitNumber: "TR-B",
+    status: "AVAILABLE",
+    deactivatedAt: null,
+    capacityKg: 20000,
+    vehicleType: null,
+  };
+  const driverA = {
+    id: "driver-a",
+    organizationId: "org-a",
+    name: "Amy Driver",
+    status: "AVAILABLE",
+  };
+  const driverB = {
+    id: "driver-b",
+    organizationId: "org-a",
+    name: "Ben Driver",
+    status: "AVAILABLE",
+  };
+  const fleet = {
+    trucks: [truckB, truckA],
+    drivers: [driverB, driverA],
+    activeAssignments: [],
+  };
+  const first = analyzeDeliveryRisk(unassignedRiskInput({ input: fleet }));
+  const second = analyzeDeliveryRisk(unassignedRiskInput({ input: fleet }));
+  assert.deepEqual(first, second);
+  // All four combinations tie on score; ordering falls back to truck unit
+  // number then driver name, exactly as the assigned path sorts.
+  assert.equal(first.intervention.recommended.truckUnitNumber, "TR-A");
+  assert.equal(first.intervention.recommended.driverName, "Amy Driver");
+  assert.equal(first.intervention.eligibleReassignmentCount, 4);
+  assert.deepEqual(
+    first.reassignmentCandidates.map(
+      (candidate) =>
+        `${candidate.truckUnitNumber}:${candidate.driverName}`,
+    ),
+    [
+      "TR-A:Amy Driver",
+      "TR-A:Ben Driver",
+      "TR-B:Amy Driver",
+      "TR-B:Ben Driver",
+    ],
+  );
+});
+
+test("unassigned candidates exclude vehicle-type, capacity, availability, and conflict mismatches", () => {
+  const eligibleTruck = {
+    id: "truck-ok",
+    organizationId: "org-a",
+    unitNumber: "TR-OK",
+    status: "AVAILABLE",
+    deactivatedAt: null,
+    capacityKg: 20000,
+    vehicleType: "BOX_TRUCK",
+  };
+  const eligibleDriver = {
+    id: "driver-ok",
+    organizationId: "org-a",
+    name: "OK Driver",
+    status: "AVAILABLE",
+  };
+  const baseFleet = { trucks: [eligibleTruck], drivers: [eligibleDriver], activeAssignments: [] };
+
+  const typeMismatch = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      delivery: { requiredVehicleType: "VAN" },
+      input: baseFleet,
+    }),
+  );
+  assert.equal(typeMismatch.intervention.eligibleReassignmentCount, 0);
+  assert.equal(typeMismatch.intervention.recommended, null);
+
+  const overCapacity = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      delivery: { weightKg: 30000 },
+      input: baseFleet,
+    }),
+  );
+  assert.equal(overCapacity.intervention.eligibleReassignmentCount, 0);
+  assert.equal(overCapacity.intervention.recommended, null);
+
+  const truckUnavailable = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      input: {
+        ...baseFleet,
+        trucks: [{ ...eligibleTruck, status: "OUT_OF_SERVICE" }],
+      },
+    }),
+  );
+  assert.equal(truckUnavailable.intervention.eligibleReassignmentCount, 0);
+
+  const driverOffDuty = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      input: {
+        ...baseFleet,
+        drivers: [{ ...eligibleDriver, status: "OFF_DUTY" }],
+      },
+    }),
+  );
+  assert.equal(driverOffDuty.intervention.eligibleReassignmentCount, 0);
+
+  const conflicting = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      input: {
+        ...baseFleet,
+        activeAssignments: [
+          {
+            id: "other-load-assignment",
+            deliveryId: "delivery-other",
+            loadId: "load-other",
+            truckId: eligibleTruck.id,
+            driverId: eligibleDriver.id,
+            endedAt: null,
+          },
+        ],
+      },
+    }),
+  );
+  assert.equal(conflicting.intervention.eligibleReassignmentCount, 0);
+  assert.equal(conflicting.intervention.recommended, null);
+});
+
+test("unassigned delivery with missing weight or capacity reports insufficient data, never a guess", () => {
+  const missingWeight = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      delivery: { weightKg: null },
+    }),
+  );
+  assert.equal(missingWeight.intervention.recommended, null);
+  assert.ok(missingWeight.intervention.insufficientReassignmentDataCount > 0);
+
+  const missingCapacity = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      replacementTruck: { capacityKg: null },
+    }),
+  );
+  assert.equal(missingCapacity.intervention.recommended, null);
+  assert.ok(missingCapacity.intervention.insufficientReassignmentDataCount > 0);
+});
+
+test("unassigned delivery with zero eligible combinations reports honestly", () => {
+  const result = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      input: {
+        currentAssignment: null,
+        activeAssignments: [],
+        trucks: [
+          {
+            id: "truck-only",
+            organizationId: "org-a",
+            unitNumber: "TR-ONLY",
+            status: "OUT_OF_SERVICE",
+            deactivatedAt: null,
+            capacityKg: 10000,
+            vehicleType: null,
+          },
+        ],
+        drivers: [
+          {
+            id: "driver-only",
+            organizationId: "org-a",
+            name: "Only Driver",
+            status: "AVAILABLE",
+          },
+        ],
+      },
+    }),
+  );
+  assert.equal(result.intervention.eligibleReassignmentCount, 0);
+  assert.equal(result.intervention.recommended, null);
+  assert.deepEqual(result.reassignmentCandidates, []);
+});
+
+test("assigned delivery keeps Review reassignment and PLANNED unassigned gets no candidates", () => {
+  const assigned = analyzeDeliveryRisk(makeDeliveryRiskInput());
+  assert.equal(assigned.intervention.action, null);
+
+  const assignedAtRisk = analyzeDeliveryRisk(
+    makeDeliveryRiskInput({
+      currentTruck: { status: "MAINTENANCE" },
+    }),
+  );
+  assert.equal(assignedAtRisk.intervention.action, "Review reassignment");
+
+  const planned = analyzeDeliveryRisk(
+    unassignedRiskInput({
+      delivery: { status: "PLANNED" },
+    }),
+  );
+  assert.equal(planned.intervention.eligibleReassignmentCount, 0);
+  assert.equal(planned.intervention.recommended, null);
+  assert.deepEqual(planned.reassignmentCandidates, []);
+});
