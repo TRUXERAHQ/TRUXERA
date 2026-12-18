@@ -31,6 +31,7 @@ export type OperationsSearchParams = {
   billing?: string | string[];
   integration?: string | string[];
   integrationError?: string | string[];
+  signal?: string | string[];
 };
 
 function firstValue(value?: string | string[]) {

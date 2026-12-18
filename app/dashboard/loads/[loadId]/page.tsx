@@ -6,6 +6,11 @@ import {
   getAllowedDeliveryStatusTransitions,
 } from "@/src/fleet/delivery-lifecycle";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
+import {
+  buildOperationalSignals,
+  OPERATIONAL_SIGNALS_ACTIVE_STATUSES,
+} from "@/src/fleet/operational-signals";
+import { OperationalSignalsPanel } from "../../operational-signals";
 import { getLoadDetailsForOrganization } from "@/src/prisma/operations-data";
 import { getDriverHosForOrganization } from "@/src/prisma/driver-hos-data";
 import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-data";
@@ -390,6 +395,17 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                   (item) => item.deliveryId === delivery.id,
                 );
                 const risk = riskAnalyses.get(delivery.id);
+                const operationalSignals =
+                  assignment ||
+                  OPERATIONAL_SIGNALS_ACTIVE_STATUSES.has(delivery.status)
+                    ? buildOperationalSignals({
+                        hasActiveAssignment: assignment !== undefined,
+                        motion: assignment
+                          ? vehicleMotion?.[assignment.truckId]
+                          : null,
+                        now: analyzedAt,
+                      })
+                    : null;
                 const statusTransitions =
                   getAllowedDeliveryStatusTransitions(delivery.status);
                 const driverHos = assignment
@@ -606,6 +622,13 @@ async function LoadDetailsContent({ params, searchParams }: Props) {
                           </p>
                         )}
                       </div>
+                    )}
+
+                    {operationalSignals && (
+                      <OperationalSignalsPanel
+                        signals={operationalSignals}
+                        timezone={context.organization.timezone}
+                      />
                     )}
 
                     <RecoveryImpactPanel

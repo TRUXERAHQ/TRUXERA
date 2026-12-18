@@ -13,7 +13,12 @@ import {
   ReassignDeliveryForm,
 } from "./assignment-forms";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
+import {
+  buildOperationalSignals,
+  OPERATIONAL_SIGNALS_ACTIVE_STATUSES,
+} from "@/src/fleet/operational-signals";
 import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-data";
+import { OperationalSignalsPanel } from "../operational-signals";
 import TruckShell from "../trucks/truck-shell";
 import {
   Badge,
@@ -27,8 +32,41 @@ import {
 
 type Props = { searchParams: Promise<OperationsSearchParams> };
 
+const DISPATCH_SIGNAL_FILTERS: Array<{ value: string; label: string }> = [
+  { value: "at-risk", label: "At risk" },
+  { value: "signal", label: "Operational signal" },
+  { value: "stationary", label: "Stationary" },
+  { value: "moving", label: "Moving" },
+  { value: "no-data", label: "No signal data" },
+];
+
 function formatLabel(value: string) {
   return value.toLowerCase().replaceAll("_", " ");
+}
+
+function firstParam(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function matchesDispatchSignalFilter(
+  view: ReturnType<typeof buildOperationalSignals> | null,
+  riskLevel: string | null | undefined,
+  filter: string,
+) {
+  switch (filter) {
+    case "at-risk":
+      return riskLevel === "HIGH" || riskLevel === "MEDIUM";
+    case "signal":
+      return view?.state === "MOVING" || view?.state === "STATIONARY";
+    case "stationary":
+      return view?.state === "STATIONARY";
+    case "moving":
+      return view?.state === "MOVING";
+    case "no-data":
+      return view?.state === "NOT_ASSESSED";
+    default:
+      return true;
+  }
 }
 
 export default function DispatchPage({ searchParams }: Props) {
@@ -40,7 +78,8 @@ export default function DispatchPage({ searchParams }: Props) {
 }
 
 async function DispatchContent({ searchParams }: Props) {
-  const context = await getOperationsPageContext(await searchParams);
+  const params = await searchParams;
+  const context = await getOperationsPageContext(params);
   const board = await getDispatchBoardForOrganization(
     context.userId,
     context.organization.id,
@@ -138,6 +177,35 @@ async function DispatchContent({ searchParams }: Props) {
     }).map(({ deliveryId, analysis }) => [deliveryId, analysis] as const),
   );
 
+  const signalByDeliveryId = new Map(
+    board.deliveries.map((delivery) => {
+      const assignment = assignmentByDeliveryId.get(delivery.id);
+      return [
+        delivery.id,
+        assignment ||
+        OPERATIONAL_SIGNALS_ACTIVE_STATUSES.has(delivery.status)
+          ? buildOperationalSignals({
+              hasActiveAssignment: assignment !== undefined,
+              motion: assignment
+                ? vehicleMotion?.[assignment.truckId]
+                : null,
+              now: analyzedAt,
+            })
+          : null,
+      ] as const;
+    }),
+  );
+  const activeSignalFilter = firstParam(params.signal);
+  const visibleDeliveries = activeSignalFilter
+    ? board.deliveries.filter((delivery) =>
+        matchesDispatchSignalFilter(
+          signalByDeliveryId.get(delivery.id) ?? null,
+          riskAnalyses.get(delivery.id)?.riskLevel,
+          activeSignalFilter,
+        ),
+      )
+    : board.deliveries;
+
   return (
     <TruckShell organizations={context.organizations} organization={context.organization} activeSection="dispatch">
       <PageHeader
@@ -183,10 +251,57 @@ async function DispatchContent({ searchParams }: Props) {
           />
         </div>
       ) : (
-        <section aria-label="Deliveries for dispatch" className="mt-8 space-y-4">
-          {board.deliveries.map((delivery) => {
+        <>
+          <nav
+            aria-label="Filter deliveries by signal"
+            className="mt-6 flex flex-wrap items-center gap-2"
+          >
+            <Link
+              href={`/dashboard/dispatch?${organizationQuery(context.organization.id)}`}
+              aria-current={!activeSignalFilter ? "true" : undefined}
+              className={`inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                !activeSignalFilter ||
+                !DISPATCH_SIGNAL_FILTERS.some((f) => f.value === activeSignalFilter)
+                  ? "border-teal-500 bg-teal-50 text-teal-900"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50/50"
+              }`}
+            >
+              All
+            </Link>
+            {DISPATCH_SIGNAL_FILTERS.map((filter) => {
+              const active = activeSignalFilter === filter.value;
+              return (
+                <Link
+                  key={filter.value}
+                  href={`/dashboard/dispatch?${organizationQuery(context.organization.id)}&signal=${filter.value}`}
+                  aria-current={active ? "true" : undefined}
+                  className={`inline-flex items-center rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "border-teal-500 bg-teal-50 text-teal-900"
+                      : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50/50"
+                  }`}
+                >
+                  {filter.label}
+                </Link>
+              );
+            })}
+            {activeSignalFilter && (
+              <span className="text-xs text-slate-500">
+                {visibleDeliveries.length} of {board.deliveries.length} deliveries
+              </span>
+            )}
+          </nav>
+          {visibleDeliveries.length === 0 && (
+            <div className="mt-4">
+              <EmptyState title="No deliveries match this signal filter." />
+            </div>
+          )}
+        <section aria-label="Deliveries for dispatch" className="mt-4 space-y-4">
+          {visibleDeliveries.map((delivery) => {
             const assignment = assignmentByDeliveryId.get(delivery.id);
             const risk = riskAnalyses.get(delivery.id);
+            const operationalSignals =
+              signalByDeliveryId.get(delivery.id) ?? null;
             const recommendation = risk?.intervention.recommendation;
             const unavailableTruckIds = new Set(
               activeResourceAssignments
@@ -257,6 +372,12 @@ async function DispatchContent({ searchParams }: Props) {
                         </p>
                       )}
                     </div>
+                  )}
+                  {operationalSignals && (
+                    <OperationalSignalsPanel
+                      signals={operationalSignals}
+                      timezone={context.organization.timezone}
+                    />
                   )}
                   {assignment ? (
                     <div className="mt-4 rounded-lg border border-slate-200 border-l-4 border-l-blue-400 bg-slate-50 p-4">
@@ -445,6 +566,7 @@ async function DispatchContent({ searchParams }: Props) {
             );
           })}
         </section>
+        </>
       )}
 
       <section className="mt-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

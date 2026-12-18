@@ -153,6 +153,68 @@ function stationaryRun(
  * sample to `now`; the observed span covers only the samples themselves,
  * so short sync gaps cannot fabricate a long stop.
  */
+export type StationaryObservation = {
+  motionState: "MOVING" | "STATIONARY" | "INSUFFICIENT_DETAIL";
+  stationaryMinutes: number | null;
+  observedStationaryMinutes: number | null;
+  stationarySampleCount: number;
+  lastObservedAt: string | null;
+};
+
+/**
+ * Status-independent stationary/motion measurement for a truck's resolved
+ * location view. Unlike evaluateExtendedStop this applies no delivery-status
+ * gate — it reports what the telemetry shows so non-risk consumers (e.g.
+ * operational signals) can display it honestly. Callers must pass a motion
+ * read whose `location` is present, non-stale, and non-conflicting.
+ */
+export function measureStationaryObservation(
+  motion: VehicleMotionRead,
+  now: Date,
+): StationaryObservation {
+  const location = motion.location;
+  const lastObservedAt = location?.sourceTimestamp ?? null;
+
+  const samples =
+    motion.locationSamples.length > 0
+      ? motion.locationSamples
+      : location
+        ? [{ value: location.value, sourceTimestamp: location.sourceTimestamp }]
+        : [];
+
+  const run = stationaryRun(samples);
+  if (!run) {
+    const newestSpeed = location ? vehicleLocationSpeedMps(location.value) : null;
+    if (newestSpeed === null) {
+      return {
+        motionState: "INSUFFICIENT_DETAIL",
+        stationaryMinutes: null,
+        observedStationaryMinutes: null,
+        stationarySampleCount: 0,
+        lastObservedAt,
+      };
+    }
+    return {
+      motionState: "MOVING",
+      stationaryMinutes: null,
+      observedStationaryMinutes: null,
+      stationarySampleCount: 0,
+      lastObservedAt,
+    };
+  }
+
+  return {
+    motionState: "STATIONARY",
+    stationaryMinutes: Math.max(
+      0,
+      Math.round((now.getTime() - run.stationarySinceMs) / 60000),
+    ),
+    observedStationaryMinutes: Math.round(run.observedMs / 60000),
+    stationarySampleCount: run.count,
+    lastObservedAt,
+  };
+}
+
 export function evaluateExtendedStop(input: {
   delivery: {
     status: string;
@@ -205,23 +267,25 @@ export function evaluateExtendedStop(input: {
     };
   }
 
-  const samples =
-    motion.locationSamples.length > 0
-      ? motion.locationSamples
-      : [{ value: location.value, sourceTimestamp: location.sourceTimestamp }];
+  const observation = measureStationaryObservation(motion, input.now);
+  const detail = {
+    stationaryMinutes: observation.stationaryMinutes,
+    observedStationaryMinutes: observation.observedStationaryMinutes,
+    stationarySampleCount: observation.stationarySampleCount,
+    lastObservedAt: observation.lastObservedAt,
+    providerKey: location.providerKey,
+  };
 
-  const run = stationaryRun(samples);
-  if (!run) {
-    const newestSpeed = vehicleLocationSpeedMps(location.value);
-    if (newestSpeed === null) {
-      return {
-        ...base,
-        state: "NOT_ASSESSED",
-        reason: "INSUFFICIENT_LOCATION_DETAIL",
-        lastObservedAt: location.sourceTimestamp,
-        providerKey: location.providerKey,
-      };
-    }
+  if (observation.motionState === "INSUFFICIENT_DETAIL") {
+    return {
+      ...base,
+      state: "NOT_ASSESSED",
+      reason: "INSUFFICIENT_LOCATION_DETAIL",
+      lastObservedAt: location.sourceTimestamp,
+      providerKey: location.providerKey,
+    };
+  }
+  if (observation.motionState === "MOVING") {
     return {
       ...base,
       state: "MOVING",
@@ -231,20 +295,10 @@ export function evaluateExtendedStop(input: {
     };
   }
 
-  const stationaryMinutes = Math.max(
-    0,
-    Math.round((input.now.getTime() - run.stationarySinceMs) / 60000),
-  );
-  const observedStationaryMinutes = Math.round(run.observedMs / 60000);
-  const detail = {
-    stationaryMinutes,
-    observedStationaryMinutes,
-    stationarySampleCount: run.count,
-    lastObservedAt: location.sourceTimestamp,
-    providerKey: location.providerKey,
-  };
-
-  if (stationaryMinutes >= EXTENDED_STOP_THRESHOLD_MINUTES) {
+  if (
+    observation.stationaryMinutes !== null &&
+    observation.stationaryMinutes >= EXTENDED_STOP_THRESHOLD_MINUTES
+  ) {
     return { ...detail, state: "EXTENDED", reason: null };
   }
   return { ...detail, state: "WITHIN_EXPECTATION", reason: null };

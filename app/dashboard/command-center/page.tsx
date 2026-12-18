@@ -13,6 +13,12 @@ import { getVehicleMotionForOrganization } from "@/src/prisma/vehicle-signals-da
 import type { ConnectedRecordState } from "@/src/integrations/connected-signals";
 import { analyzeDeliveryRisksForOrganization } from "@/src/fleet/delivery-risk";
 import {
+  buildOperationalSignals,
+  operationalSignalCategory,
+  OPERATIONAL_SIGNALS_ACTIVE_STATUSES,
+  type OperationalSignalCategory,
+} from "@/src/fleet/operational-signals";
+import {
   buildCommandCenter,
   parseCommandCenterFilters,
 } from "@/src/dashboard/command-center";
@@ -42,7 +48,24 @@ type SearchParams = OperationsSearchParams & {
   driverId?: string | string[];
   loadId?: string | string[];
   attention?: string | string[];
+  signal?: string | string[];
 };
+
+const SIGNAL_FILTERS: Array<{
+  value: string;
+  label: string;
+  categories: OperationalSignalCategory[];
+}> = [
+  { value: "extended-stop", label: "Extended stops", categories: ["EXTENDED_STOP"] },
+  { value: "stationary", label: "Stationary", categories: ["STATIONARY"] },
+  { value: "moving", label: "Moving", categories: ["MOVING"] },
+  { value: "no-assignment", label: "No active assignment", categories: ["NO_ACTIVE_ASSIGNMENT"] },
+  { value: "no-data", label: "No signal data", categories: ["NO_SIGNAL_DATA"] },
+];
+
+function firstParam(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 type Props = { searchParams: Promise<SearchParams> };
 
@@ -240,6 +263,75 @@ async function CommandCenterContent({ searchParams }: Props) {
     ).values(),
   ).sort((left, right) => left.reference.localeCompare(right.reference));
 
+  // Operational overview counts are computed over ALL deliveries (before
+  // list filters) so the snapshot always answers "what is happening right
+  // now". Risk distribution reuses the same analyzed results that feed the
+  // item cards — signals and risk stay separate concepts.
+  const assignmentByDeliveryForSignals = new Map(
+    activeAssignments.map((assignment) => [assignment.deliveryId, assignment]),
+  );
+  const signalByDeliveryId = new Map(
+    board.deliveries.map((delivery) => {
+      const assignment = assignmentByDeliveryForSignals.get(delivery.id);
+      return [
+        delivery.id,
+        assignment || OPERATIONAL_SIGNALS_ACTIVE_STATUSES.has(delivery.status)
+          ? buildOperationalSignals({
+              hasActiveAssignment: assignment !== undefined,
+              motion: assignment
+                ? vehicleMotion?.[assignment.truckId]
+                : null,
+              now: analyzedAt,
+            })
+          : null,
+      ] as const;
+    }),
+  );
+  const riskCounts = { high: 0, medium: 0, low: 0, insufficient: 0 };
+  for (const { analysis } of analyses) {
+    if (analysis.riskLevel === "HIGH") riskCounts.high += 1;
+    else if (analysis.riskLevel === "MEDIUM") riskCounts.medium += 1;
+    else if (analysis.riskLevel === "LOW") riskCounts.low += 1;
+    else riskCounts.insufficient += 1;
+  }
+  const riskTotal = analyses.length;
+  const riskSegments = [
+    { key: "HIGH", label: "High risk", count: riskCounts.high, bar: "bg-rose-500", chip: "text-rose-700" },
+    { key: "MEDIUM", label: "Medium risk", count: riskCounts.medium, bar: "bg-amber-400", chip: "text-amber-700" },
+    { key: "LOW", label: "Low risk", count: riskCounts.low, bar: "bg-emerald-500", chip: "text-emerald-700" },
+    { key: "INSUFFICIENT_DATA", label: "Insufficient data", count: riskCounts.insufficient, bar: "bg-slate-300", chip: "text-slate-600" },
+  ];
+  const activeRiskFilter = filters.risk !== "ANY" ? filters.risk : null;
+  const overviewHref = (extra: Record<string, string>) => {
+    const paramsNext = new URLSearchParams({ organizationId: organizationId });
+    const signalValue = activeSignalFilter?.value ?? firstParam(params.signal);
+    const riskValue = activeRiskFilter ?? firstParam(params.risk);
+    if (!("signal" in extra) && signalValue) paramsNext.set("signal", signalValue);
+    if (!("risk" in extra) && riskValue) paramsNext.set("risk", riskValue);
+    for (const [key, value] of Object.entries(extra)) {
+      if (value) paramsNext.set(key, value);
+    }
+    return `/dashboard/command-center?${paramsNext.toString()}`;
+  };
+  const signalCounts = new Map<OperationalSignalCategory, number>();
+  for (const view of signalByDeliveryId.values()) {
+    if (!view) continue;
+    const category = operationalSignalCategory(view);
+    signalCounts.set(category, (signalCounts.get(category) ?? 0) + 1);
+  }
+  const activeSignalFilter = SIGNAL_FILTERS.find(
+    (filter) => filter.value === firstParam(params.signal),
+  );
+  const visibleItems = activeSignalFilter
+    ? result.items.filter((item) => {
+        const view = signalByDeliveryId.get(item.deliveryId);
+        if (!view) return false;
+        return activeSignalFilter.categories.includes(
+          operationalSignalCategory(view),
+        );
+      })
+    : result.items;
+
   return (
     <TruckShell
       organizations={context.organizations}
@@ -278,6 +370,125 @@ async function CommandCenterContent({ searchParams }: Props) {
           <Stat label="Open deliveries" value={result.summary.openDeliveries} />
         </StatGrid>
       </section>
+
+      <Panel
+        title="Operational overview"
+        description="Fleet-wide snapshot across all deliveries. Risk levels and operational signals are separate concepts — telemetry observations never change a risk level."
+        className="mt-6"
+      >
+        {riskTotal === 0 ? (
+          <p className="text-sm text-slate-500">
+            No deliveries to summarize yet.
+          </p>
+        ) : (
+          <>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Risk distribution · {riskTotal} deliveries
+              </p>
+              <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                {riskSegments.map(
+                  (segment) =>
+                    segment.count > 0 && (
+                      <Link
+                        key={segment.key}
+                        href={overviewHref({ risk: segment.key })}
+                        title={`${segment.label}: ${segment.count} — filter deliveries`}
+                        className={`${segment.bar} transition-opacity hover:opacity-80 ${
+                          activeRiskFilter === segment.key ? "ring-2 ring-offset-1 ring-slate-400" : ""
+                        }`}
+                        style={{ width: `${(segment.count / riskTotal) * 100}%` }}
+                      />
+                    ),
+                )}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {riskSegments.map((segment) => {
+                  const active = activeRiskFilter === segment.key;
+                  return (
+                    <Link
+                      key={segment.key}
+                      href={overviewHref({
+                        risk: active ? "" : segment.key,
+                      })}
+                      aria-current={active ? "true" : undefined}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-slate-400 bg-slate-100 text-slate-900"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      }`}
+                    >
+                      <span className={`inline-block h-2 w-2 rounded-full ${segment.bar}`} />
+                      {segment.label}
+                      <span className="font-semibold">{segment.count}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Operational signals
+              </p>
+              {signalCounts.size === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  No active deliveries with an assigned vehicle or in-flight
+                  status.
+                </p>
+              ) : (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {SIGNAL_FILTERS.map((filter) => {
+                    const count = filter.categories.reduce(
+                      (total, category) =>
+                        total + (signalCounts.get(category) ?? 0),
+                      0,
+                    );
+                    const active = activeSignalFilter?.value === filter.value;
+                    return (
+                      <Link
+                        key={filter.value}
+                        href={overviewHref({
+                          signal: active ? "" : filter.value,
+                        })}
+                        aria-current={active ? "true" : undefined}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
+                          active
+                            ? "border-teal-500 bg-teal-50 text-teal-900"
+                            : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:bg-teal-50/50"
+                        }`}
+                      >
+                        {filter.label}
+                        <span
+                          className={`rounded-full px-1.5 text-xs font-semibold ${
+                            count > 0
+                              ? "bg-teal-100 text-teal-900"
+                              : "bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+        {(activeSignalFilter || activeRiskFilter) && (
+          <p className="mt-3 text-xs text-slate-500">
+            {visibleItems.length} of {result.items.length} items match the
+            active overview filters.{" "}
+            <Link
+              href={`/dashboard/command-center?${organizationQuery(organizationId)}`}
+              className="font-medium text-teal-700 hover:underline"
+            >
+              Clear overview filters
+            </Link>
+          </p>
+        )}
+      </Panel>
 
       <Panel title="Filter operational work" className="mt-6">
         <form
@@ -417,7 +628,7 @@ async function CommandCenterContent({ searchParams }: Props) {
             <div>
               <h2 className="text-xl font-semibold">Attention queue</h2>
               <p className="mt-1 text-sm text-slate-500">
-                {result.items.length} of {result.totalItems} operational item
+                {visibleItems.length} of {result.totalItems} operational item
                 {result.totalItems === 1 ? "" : "s"}
               </p>
             </div>
@@ -429,12 +640,22 @@ async function CommandCenterContent({ searchParams }: Props) {
               </Notice>
             </div>
           )}
-          {result.items.length === 0 ? (
-            <EmptyState title="No operational items match these filters." />
+          {visibleItems.length === 0 ? (
+            <EmptyState
+              title={
+                activeSignalFilter
+                  ? "No operational items match this signal filter."
+                  : "No operational items match these filters."
+              }
+            />
           ) : (
             <div className="space-y-4">
-              {result.items.map((item) => {
+              {visibleItems.map((item) => {
                 const recommendation = item.risk.intervention.recommended;
+                const itemSignal = signalByDeliveryId.get(item.deliveryId);
+                const itemSignalCategory = itemSignal
+                  ? operationalSignalCategory(itemSignal)
+                  : null;
                 const candidate = item.risk.reassignmentCandidates.find(
                   (entry) =>
                     entry.truckId === recommendation?.truckId &&
@@ -478,6 +699,21 @@ async function CommandCenterContent({ searchParams }: Props) {
                         <Badge tone={connectedBadge(item.connected).tone}>
                           {connectedBadge(item.connected).label}
                         </Badge>
+                        {itemSignalCategory === "EXTENDED_STOP" &&
+                          itemSignal?.stationaryMinutes !== null &&
+                          itemSignal?.stationaryMinutes !== undefined && (
+                            <Badge tone="danger">
+                              Extended stop · {itemSignal.stationaryMinutes}{" "}
+                              min
+                            </Badge>
+                          )}
+                        {itemSignalCategory === "STATIONARY" &&
+                          itemSignal?.stationaryMinutes !== null &&
+                          itemSignal?.stationaryMinutes !== undefined && (
+                            <Badge tone="warning">
+                              Stationary · {itemSignal.stationaryMinutes} min
+                            </Badge>
+                          )}
                       </div>
                     </div>
 
