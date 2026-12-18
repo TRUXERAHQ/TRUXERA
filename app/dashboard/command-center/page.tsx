@@ -56,9 +56,9 @@ const SIGNAL_FILTERS: Array<{
   label: string;
   categories: OperationalSignalCategory[];
 }> = [
-  { value: "extended-stop", label: "Extended stops", categories: ["EXTENDED_STOP"] },
-  { value: "stationary", label: "Stationary", categories: ["STATIONARY"] },
   { value: "moving", label: "Moving", categories: ["MOVING"] },
+  { value: "stationary", label: "Stationary", categories: ["STATIONARY"] },
+  { value: "extended-stop", label: "Extended stop", categories: ["EXTENDED_STOP"] },
   { value: "no-assignment", label: "No active assignment", categories: ["NO_ACTIVE_ASSIGNMENT"] },
   { value: "no-data", label: "No signal data", categories: ["NO_SIGNAL_DATA"] },
 ];
@@ -295,11 +295,39 @@ async function CommandCenterContent({ searchParams }: Props) {
     else riskCounts.insufficient += 1;
   }
   const riskTotal = analyses.length;
-  const riskSegments = [
-    { key: "HIGH", label: "High risk", count: riskCounts.high, bar: "bg-rose-500", chip: "text-rose-700" },
-    { key: "MEDIUM", label: "Medium risk", count: riskCounts.medium, bar: "bg-amber-400", chip: "text-amber-700" },
-    { key: "LOW", label: "Low risk", count: riskCounts.low, bar: "bg-emerald-500", chip: "text-emerald-700" },
-    { key: "INSUFFICIENT_DATA", label: "Insufficient data", count: riskCounts.insufficient, bar: "bg-slate-300", chip: "text-slate-600" },
+  const riskCards = [
+    {
+      key: "HIGH",
+      label: "High risk",
+      count: riskCounts.high,
+      idle: "border-rose-200 bg-rose-50/60 text-rose-900 hover:border-rose-300",
+      active: "border-rose-500 bg-rose-50 ring-2 ring-rose-200",
+      dot: "bg-rose-500",
+    },
+    {
+      key: "MEDIUM",
+      label: "Medium risk",
+      count: riskCounts.medium,
+      idle: "border-amber-200 bg-amber-50/60 text-amber-900 hover:border-amber-300",
+      active: "border-amber-500 bg-amber-50 ring-2 ring-amber-200",
+      dot: "bg-amber-400",
+    },
+    {
+      key: "LOW",
+      label: "Low risk",
+      count: riskCounts.low,
+      idle: "border-emerald-200 bg-emerald-50/60 text-emerald-900 hover:border-emerald-300",
+      active: "border-emerald-500 bg-emerald-50 ring-2 ring-emerald-200",
+      dot: "bg-emerald-500",
+    },
+    {
+      key: "INSUFFICIENT_DATA",
+      label: "Insufficient data",
+      count: riskCounts.insufficient,
+      idle: "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300",
+      active: "border-slate-400 bg-slate-100 ring-2 ring-slate-200",
+      dot: "bg-slate-300",
+    },
   ];
   const activeRiskFilter = filters.risk !== "ANY" ? filters.risk : null;
   const overviewHref = (extra: Record<string, string>) => {
@@ -384,43 +412,35 @@ async function CommandCenterContent({ searchParams }: Props) {
           <>
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Risk distribution · {riskTotal} deliveries
+                Risk · {riskTotal} deliveries
               </p>
-              <div className="mt-2 flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                {riskSegments.map(
-                  (segment) =>
-                    segment.count > 0 && (
-                      <Link
-                        key={segment.key}
-                        href={overviewHref({ risk: segment.key })}
-                        title={`${segment.label}: ${segment.count} — filter deliveries`}
-                        className={`${segment.bar} transition-opacity hover:opacity-80 ${
-                          activeRiskFilter === segment.key ? "ring-2 ring-offset-1 ring-slate-400" : ""
-                        }`}
-                        style={{ width: `${(segment.count / riskTotal) * 100}%` }}
-                      />
-                    ),
-                )}
-              </div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {riskSegments.map((segment) => {
-                  const active = activeRiskFilter === segment.key;
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {riskCards.map((card) => {
+                  const active = activeRiskFilter === card.key;
                   return (
                     <Link
-                      key={segment.key}
+                      key={card.key}
                       href={overviewHref({
-                        risk: active ? "" : segment.key,
+                        risk: active ? "" : card.key,
                       })}
                       aria-current={active ? "true" : undefined}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                        active
-                          ? "border-slate-400 bg-slate-100 text-slate-900"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                      className={`rounded-lg border px-3 py-2.5 transition-colors ${
+                        active ? card.active : card.idle
                       }`}
                     >
-                      <span className={`inline-block h-2 w-2 rounded-full ${segment.bar}`} />
-                      {segment.label}
-                      <span className="font-semibold">{segment.count}</span>
+                      <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2 w-2 rounded-full ${card.dot}`}
+                        />
+                        {card.label}
+                      </span>
+                      <span className="mt-1 block text-2xl font-bold leading-7">
+                        {card.count}
+                      </span>
+                      <span className="block text-[11px] opacity-70">
+                        deliveries · click to filter
+                      </span>
                     </Link>
                   );
                 })}
